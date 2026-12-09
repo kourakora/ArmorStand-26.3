@@ -26,8 +26,8 @@ expand_template(
 
 kt_merge_library(
     name = "main",
-    javac_opts = "//blazerod/render/versions/26.4:javac_opts_jvm_25",
-    kotlinc_opts = "//blazerod/render/versions/26.4:kotlinc_opts_jvm_25",
+    javac_opts = "//blazerod/render/versions/26.3:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.3:kotlinc_opts_jvm_25",
     srcs = glob(
         include = [
             "kotlin/**/*.kt",
@@ -37,8 +37,8 @@ kt_merge_library(
     ) + ["ModInfo.kt"],
     visibility = ["//armorstand:__subpackages__"],
     deps = [
-        "//game/26.4:game_client_libraries",
-        "//game/26.4:game_server_jar",
+        "//game/26.3:game_client_libraries",
+        "//game/26.3:game_server_jar",
     ] + [
         "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
     ],

@@ -58,7 +58,7 @@ fabric_merge_jij(
         "//blazerod/model/model-pmx": "blazerod-model-formats-pmx:=",
         "//blazerod/model/model-vmd": "blazerod-model-formats-vmd:=",
         "//blazerod/model/model-bedrock": "blazerod-model-formats-bedrock:=",
-        "//blazerod/render/versions/26.4/fabric": "blazerod-render:=",
+        "//blazerod/render/versions/26.3/fabric": "blazerod-render:=",
         "//blazerod:blazerod_fabric_without_jij": "blazerod:=",
     },
 )
@@ -80,7 +80,7 @@ neoforge_merge_jij(
         "//blazerod/model/model-pmx": "top.fifthlight.blazerod:blazerod-model-formats-pmx:%s:" % blazerod_version,
         "//blazerod/model/model-vmd": "top.fifthlight.blazerod:blazerod-model-formats-vmd:%s:" % blazerod_version,
         "//blazerod/model/model-bedrock": "top.fifthlight.blazerod:blazerod-model-formats-bedrock:%s:" % blazerod_version,
-        "//blazerod/render/versions/26.4/neoforge": "top.fifthlight.blazerod:blazerod-render:%s:" % blazerod_version,
+        "//blazerod/render/versions/26.3/neoforge": "top.fifthlight.blazerod:blazerod-render:%s:" % blazerod_version,
         "//blazerod:blazerod_neoforge_without_jij": "top.fifthlight.blazerod:blazerod:%s:" % blazerod_version,
     },
 )
@@ -89,8 +89,8 @@ java_binary(
     name = "dev_client",
     srcs = [],
     data = [
-        "//game/26.4:game_client_assets",
-        "//game/26.4:game_client_assets_version",
+        "//game/26.3:game_client_assets",
+        "//game/26.3:game_client_assets_version",
     ] + [
         "//blazerod/model/example-models",
         "@makeup_ultra_fast//:primary",
@@ -101,9 +101,9 @@ java_binary(
     jvm_flags = [
         "-Dkotlinx.coroutines.debug=on",
         "-Dfabric.development=true",
-        "-Ddev.launch.version=26.4",
+        "-Ddev.launch.version=26.3",
         "-Ddev.launch.type=client",
-        "-Ddev.launch.assetsVersion=$(rlocationpath //game/26.4:game_client_assets_version)",
+        "-Ddev.launch.assetsVersion=$(rlocationpath //game/26.3:game_client_assets_version)",
         "-Ddev.launch.mainClass=net.fabricmc.loader.impl.launch.knot.KnotClient",
         "-Ddev.launch.copyFiles=" +
         "$(rlocationpath @makeup_ultra_fast//:primary):shaderpacks/MakeUp-UltraFast-9.2.zip," +
@@ -122,22 +122,22 @@ java_binary(
     runtime_deps = [
         ":mod_fabric_unmapped",
         "//blazerod:blazerod_fabric_without_jij",
-        "//blazerod/render/versions/26.4/fabric:fabric_unmapped_unmerged",
-        "//game/26.4:fabric_api_named",
-        "//game/26.4:game_client_libraries",
-        "//game/26.4:game_client",
-        # VRMC trial: no mappings, Iris, Placeholder API or Sodium for 26.4
-        "//game/26.4:modmenu_named",
+        "//blazerod/render/versions/26.3/fabric:fabric_unmapped_unmerged",
+        "//game/26.3:fabric_api_named",
+        "//game/26.3:game_client_libraries",
+        "//game/26.3:game_client",
+        # VRMC trial: no mappings, Iris, Placeholder API or Sodium for 26.3
+        "//game/26.3:modmenu_named",
         "//rule/dev_launch_wrapper",
         "@maven//:com_h2database_h2",
         "@maven//:com_illposed_osc_javaosc_core",
         "@maven//:io_github_douira_glsl_transformer",
         "@maven//:org_anarres_jcpp",
         "@maven//:org_antlr_antlr4_runtime",
-        "@maven_fabric_26_4//:io_github_llamalad7_mixinextras_fabric",
-        "@maven_fabric_26_4//:net_fabricmc_fabric_language_kotlin",
-        "@maven_fabric_26_4//:net_fabricmc_fabric_loader",
-        "@maven_fabric_26_4//:net_fabricmc_sponge_mixin",
+        "@maven_fabric_26_3//:io_github_llamalad7_mixinextras_fabric",
+        "@maven_fabric_26_3//:net_fabricmc_fabric_language_kotlin",
+        "@maven_fabric_26_3//:net_fabricmc_fabric_loader",
+        "@maven_fabric_26_3//:net_fabricmc_sponge_mixin",
     ],
 )
 
@@ -146,7 +146,7 @@ java_binary(
     srcs = [],
     jvm_flags = [
         "-Dfabric.development=true",
-        "-Ddev.launch.version=26.4",
+        "-Ddev.launch.version=26.3",
         "-Ddev.launch.type=server",
         "-Ddev.launch.mainClass=net.fabricmc.loader.impl.launch.knot.KnotServer",
         "-Xmx4G",
@@ -154,14 +154,14 @@ java_binary(
     main_class = "top.fifthlight.fabazel.devlaunchwrapper.DevLaunchWrapper",
     runtime_deps = [
         ":mod_fabric_unmapped",
-        "//game/26.4:fabric_api_named",
-        "//game/26.4:game_client_libraries",
-        "//game/26.4:game_server_jar",
+        "//game/26.3:fabric_api_named",
+        "//game/26.3:game_client_libraries",
+        "//game/26.3:game_server_jar",
         "//rule/dev_launch_wrapper",
-        "@maven_fabric_26_4//:io_github_llamalad7_mixinextras_fabric",
-        "@maven_fabric_26_4//:net_fabricmc_fabric_language_kotlin",
-        "@maven_fabric_26_4//:net_fabricmc_fabric_loader",
-        "@maven_fabric_26_4//:net_fabricmc_sponge_mixin",
+        "@maven_fabric_26_3//:io_github_llamalad7_mixinextras_fabric",
+        "@maven_fabric_26_3//:net_fabricmc_fabric_language_kotlin",
+        "@maven_fabric_26_3//:net_fabricmc_fabric_loader",
+        "@maven_fabric_26_3//:net_fabricmc_sponge_mixin",
     ],
 )
 

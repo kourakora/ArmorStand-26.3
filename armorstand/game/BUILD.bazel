@@ -6,10 +6,10 @@ load("//rule/neoforge:convert_access_widener.bzl", "convert_access_widener")
 extract_access_widener(
     name = "access_widener_dep_named",
     inputs = [
-        "//game/26.4:fabric_api_named",
-        "//game/26.4:modmenu_named",
-        # VRMC trial: //game/26.4 has no Placeholder API
-        # "//game/26.4:placeholder_api_named",
+        "//game/26.3:fabric_api_named",
+        "//game/26.3:modmenu_named",
+        # VRMC trial: //game/26.3 has no Placeholder API
+        # "//game/26.3:placeholder_api_named",
     ],
 )
 
@@ -19,7 +19,7 @@ apply_access_widener(
         "armorstand.accesswidener",
         ":access_widener_dep_named",
     ],
-    input = "//game/26.4:game_client",
+    input = "//game/26.3:game_client",
     neverlink = True,
     visibility = ["//armorstand:__subpackages__"],
 )

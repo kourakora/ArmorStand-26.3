@@ -2,8 +2,8 @@ load("//rule:merge_library.bzl", "kt_merge_library")
 
 kt_merge_library(
     name = "fabric_main_unmapped",
-    javac_opts = "//blazerod/render/versions/26.4:javac_opts_jvm_25",
-    kotlinc_opts = "//blazerod/render/versions/26.4:kotlinc_opts_jvm_25",
+    javac_opts = "//blazerod/render/versions/26.3:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.3:kotlinc_opts_jvm_25",
     srcs = glob(
         include = [
             "kotlin/**/*.kt",
@@ -27,10 +27,10 @@ kt_merge_library(
         "//armorstand/main",
     ],
     deps = [
-        "//game/26.4:fabric_api_named",
-        "//game/26.4:game_client_libraries",
-        "//game/26.4:game_client",
+        "//game/26.3:fabric_api_named",
+        "//game/26.3:game_client_libraries",
+        "//game/26.3:game_client",
         "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
-        "@maven_fabric_26_4//:net_fabricmc_fabric_loader",
+        "@maven_fabric_26_3//:net_fabricmc_fabric_loader",
     ],
 )

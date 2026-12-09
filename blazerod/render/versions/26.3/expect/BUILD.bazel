@@ -1,0 +1,13 @@
+load("//rule:merge_library.bzl", "kt_merge_library")
+
+kt_merge_library(
+    name = "expect",
+    javac_opts = "//blazerod/render/versions/26.3:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.3:kotlinc_opts_jvm_25",
+    srcs = glob(["**/*.kt"]),
+    expect = True,
+    visibility = ["//blazerod/render/versions/26.3:__subpackages__"],
+    deps = [
+        "//blazerod/render/versions/26.3/game:remapped_client_access_widened_named",
+    ],
+)

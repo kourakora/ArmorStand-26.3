@@ -1,0 +1,14 @@
+load("//rule:merge_library.bzl", "kt_merge_library")
+
+kt_merge_library(
+    name = "render",
+    javac_opts = "//blazerod/render/versions/26.3:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.3:kotlinc_opts_jvm_25",
+    srcs = ["Renderer.kt"],
+    expect = True,
+    merge_deps = ["//blazerod/render/api/resource"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//blazerod/render/versions/26.3/game:remapped_client_access_widened_named",
+    ],
+)

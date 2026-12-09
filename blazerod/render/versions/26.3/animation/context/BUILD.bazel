@@ -1,0 +1,20 @@
+load("//rule:merge_library.bzl", "kt_merge_library")
+
+kt_merge_library(
+    name = "context",
+    javac_opts = "//blazerod/render/versions/26.3:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.3:kotlinc_opts_jvm_25",
+    srcs = glob(["*.kt"]),
+    actual = True,
+    merge_deps = [
+        "//blazerod/render/versions/26.3/api/animation",
+        "//blazerod/render/versions/26.3/mixin",
+        "//blazerod/render/versions/26.3/util/math",
+    ],
+    visibility = ["//blazerod/render:__subpackages__"],
+    deps = [
+        "//blazerod/model/model-base",
+        "//blazerod/render/versions/26.3/game:remapped_client_access_widened_named",
+        "@maven//:org_joml_joml",
+    ],
+)

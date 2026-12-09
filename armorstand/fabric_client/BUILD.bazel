@@ -16,8 +16,8 @@ fabric_mod_json_jar(
 
 kt_merge_library(
     name = "fabric_unmapped",
-    javac_opts = "//blazerod/render/versions/26.4:javac_opts_jvm_25",
-    kotlinc_opts = "//blazerod/render/versions/26.4:kotlinc_opts_jvm_25",
+    javac_opts = "//blazerod/render/versions/26.3:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.3:kotlinc_opts_jvm_25",
     srcs = glob(
         include = [
             "kotlin/**/*.kt",
@@ -51,15 +51,15 @@ kt_merge_library(
         "//armorstand/game:remapped_client_access_widened_named",
         "//blazerod/model/model-formats",
         "//blazerod/render/api/event",
-        "//game/26.4:fabric_api_named",
-        "//game/26.4:game_client_libraries",
-        # VRMC trial: //game/26.4 has no Iris, Placeholder API or Sodium
-        # "//game/26.4:iris_named",
-        "//game/26.4:modmenu_named",
-        # "//game/26.4:placeholder_api_named",
-        # "//game/26.4:sodium_named",
+        "//game/26.3:fabric_api_named",
+        "//game/26.3:game_client_libraries",
+        "//game/26.3:iris_named",
+        "//game/26.3:modmenu_named",
+        # VRMC trial: //game/26.3 has no Placeholder API
+        # "//game/26.3:placeholder_api_named",
+        "//game/26.3:sodium_named",
         "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
-        "@maven_fabric_26_4//:net_fabricmc_fabric_loader",
+        "@maven_fabric_26_3//:net_fabricmc_fabric_loader",
     ],
 )
 
