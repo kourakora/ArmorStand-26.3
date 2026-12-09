@@ -1,5 +1,4 @@
 accessWidener v2 official
 accessible field com/mojang/blaze3d/platform/NativeImage MEMORY_POOL Lcom/mojang/jtracy/MemoryPool;
 accessible method com/mojang/blaze3d/platform/NativeImage$Format getStbFormat (I)Lcom/mojang/blaze3d/platform/NativeImage$Format;
-accessible field com/mojang/blaze3d/vertex/VertexFormatElement ELEMENTS Ljava/util/List;
 accessible field net/minecraft/client/renderer/texture/OverlayTexture texture Lnet/minecraft/client/renderer/texture/DynamicTexture;

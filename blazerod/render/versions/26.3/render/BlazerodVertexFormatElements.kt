@@ -1,11 +1,11 @@
 package top.fifthlight.blazerod.render.version_1_21_8.render
 
-import com.mojang.blaze3d.vertex.VertexFormatElement
+import com.mojang.renderpearl.api.GpuFormat
 
 object BlazerodVertexFormatElements {
-    val JOINT: VertexFormatElement = register(0, VertexFormatElement.Type.USHORT, VertexFormatElement.Usage.GENERIC, 4)
-    val WEIGHT: VertexFormatElement = register(0, VertexFormatElement.Type.FLOAT, VertexFormatElement.Usage.GENERIC, 4)
+    const val JOINT_SEMANTIC_NAME = "Joint"
+    const val WEIGHT_SEMANTIC_NAME = "Weight"
 
-    private fun register(index: Int, type: VertexFormatElement.Type, usage: VertexFormatElement.Usage, count: Int) =
-        VertexFormatElement.register(VertexFormatElement.ELEMENTS.size, index, type, usage, count)
+    val JOINT_FORMAT: GpuFormat = GpuFormat.RGBA16_UINT
+    val WEIGHT_FORMAT: GpuFormat = GpuFormat.RGBA32_FLOAT
 }
