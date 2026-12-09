@@ -1,11 +1,11 @@
 package top.fifthlight.blazerod.render.version_1_21_8.render
 
-import com.mojang.blaze3d.systems.RenderPass
-import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.renderpearl.api.commands.RenderPass
+import com.mojang.renderpearl.api.pipeline.IndexType
 import top.fifthlight.blazerod.render.common.util.refcount.AbstractRefCount
 
 class GpuIndexBuffer(
-    val type: VertexFormat.IndexType,
+    val type: IndexType,
     val length: Int,
     val buffer: RefCountedGpuBuffer,
 ) : AbstractRefCount() {
@@ -14,7 +14,7 @@ class GpuIndexBuffer(
 
     init {
         buffer.increaseReferenceCount()
-        require(buffer.inner.size == length * type.bytes) { "Index buffer size mismatch: ${buffer.inner.size} != $length * ${type.bytes}" }
+        require(buffer.inner.size() == length.toLong() * type.bytes) { "Index buffer size mismatch: ${buffer.inner.size()} != $length * ${type.bytes}" }
     }
 
     override fun onClosed() {

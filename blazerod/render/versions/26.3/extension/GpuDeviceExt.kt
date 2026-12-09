@@ -1,7 +1,7 @@
 package top.fifthlight.blazerod.render.version_1_21_8.extension
 
-import com.mojang.blaze3d.buffers.GpuBuffer
-import com.mojang.blaze3d.systems.GpuDevice
+import com.mojang.renderpearl.api.buffers.GpuBuffer
+import com.mojang.renderpearl.api.device.GpuDevice
 import java.nio.ByteBuffer
 import java.util.function.Supplier
 

@@ -1,6 +1,6 @@
 package top.fifthlight.blazerod.render.version_1_21_8.api.render
 
-import com.mojang.blaze3d.textures.GpuTextureView
+import com.mojang.renderpearl.api.textures.GpuTextureView
 import top.fifthlight.blazerod.render.api.resource.RenderScene
 import top.fifthlight.blazerod.render.api.resource.RenderTask
 import top.fifthlight.mergetools.api.ExpectFactory

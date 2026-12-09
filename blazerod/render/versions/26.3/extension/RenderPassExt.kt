@@ -1,7 +1,7 @@
 package top.fifthlight.blazerod.render.version_1_21_8.extension
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice
-import com.mojang.blaze3d.systems.RenderPass
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice
+import com.mojang.renderpearl.api.commands.RenderPass
 import com.mojang.blaze3d.vertex.VertexFormat
 
 fun RenderPass.setVertexFormat(mode: VertexFormat) =

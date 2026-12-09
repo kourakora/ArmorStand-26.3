@@ -1,6 +1,6 @@
 package top.fifthlight.blazerod.render.version_1_21_8.extension;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
