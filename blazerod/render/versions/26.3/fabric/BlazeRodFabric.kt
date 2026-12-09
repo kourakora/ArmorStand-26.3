@@ -1,6 +1,5 @@
 package top.fifthlight.blazerod.render.version_1_21_8.fabric
 
-import com.mojang.blaze3d.opengl.GlRenderPass
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.minecraft.client.Minecraft
@@ -24,7 +23,6 @@ object BlazeRodFabric : ClientModInitializer {
 
         if (System.getProperty("blazerod.debug") == "true") {
             BlazeRod.debug = true
-            GlRenderPass.VALIDATION = true
             if (System.getProperty("blazerod.debug.gui") == "true") {
                 ResourceCountTracker.initialize()
                 UniformBufferTracker.initialize()

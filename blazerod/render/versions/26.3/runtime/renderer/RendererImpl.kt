@@ -60,15 +60,7 @@ abstract class RendererImpl<R : RendererImpl<R, T>, T : Renderer.Type<R, T>> : R
     companion object {
         @JvmStatic
         @ActualConstructor
-        fun createVertexShaderTransform() = VertexShaderTransformRenderer.create()
-
-        @JvmStatic
-        @ActualConstructor
         fun createCpuTransform() = CpuTransformRenderer.create()
-
-        @JvmStatic
-        @ActualConstructor
-        fun createComputeShaderTransform() = ComputeShaderTransformRenderer.create()
     }
 }
 
@@ -79,17 +71,11 @@ object RendererTypeHolderImpl : RendererTypeHolder {
     fun of(): RendererTypeHolder = this
 
     override val types = listOf(
-        VertexShaderTransformRenderer.Type,
         CpuTransformRenderer.Type,
-        ComputeShaderTransformRenderer.Type,
     )
 
-    override val vertexShaderTransform: Renderer.Type<*, *>
-        get() = VertexShaderTransformRenderer.Type
     override val cpuTransform: Renderer.Type<*, *>
         get() = CpuTransformRenderer.Type
-    override val computeShaderTransform: Renderer.Type<*, *>
-        get() = ComputeShaderTransformRenderer.Type
 }
 
 abstract class ScheduledRendererImpl<R, T : Renderer.Type<R, T>> : RendererImpl<R, T>(), ScheduledRenderer<R, T>

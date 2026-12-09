@@ -1,7 +1,7 @@
 package top.fifthlight.blazerod.render.common.runtime.load
 
-import com.mojang.blaze3d.opengl.GlRenderPass
 import top.fifthlight.blazerod.render.api.refcount.checkInUse
+import top.fifthlight.blazerod.render.common.BlazeRod
 import top.fifthlight.blazerod.model.TransformId
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.RenderSceneImpl
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.node.RenderNodeImpl
@@ -188,7 +188,7 @@ class SceneReconstructor private constructor(private val info: GpuLoadModelLoadI
 
     companion object {
         suspend fun reconstruct(info: GpuLoadModelLoadInfo) = SceneReconstructor(info).reconstruct().also {
-            if (GlRenderPass.VALIDATION) {
+            if (BlazeRod.debug) {
                 info.textures.forEach { it.await()?.checkInUse() }
                 info.indexBuffers.forEach { it.await().checkInUse() }
                 info.vertexBuffers.forEach { it.await().gpuBuffer?.checkInUse() }

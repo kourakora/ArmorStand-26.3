@@ -7,9 +7,6 @@ kt_merge_library(
     srcs = glob(["**/*.kt"]),
     merge_deps = [
         "//blazerod/render/common/util/refcount",
-        "//blazerod/render/versions/26.3/expect",
-        "//blazerod/render/versions/26.3/extension",
-        "//blazerod/render/versions/26.3/systems",
     ],
     visibility = ["//blazerod/render:__subpackages__"],
     deps = [

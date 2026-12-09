@@ -12,7 +12,6 @@ kt_merge_library(
         allow_empty = True,
     ),
     merge_deps = [
-        "//blazerod/render/versions/26.3/systems",
     ],
     visibility = ["//blazerod/render:__subpackages__"],
     deps = [

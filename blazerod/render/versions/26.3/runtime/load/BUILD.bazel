@@ -10,6 +10,7 @@ kt_merge_library(
         "//blazerod/render/api/loader",
         "//blazerod/render/api/refcount",
         "//blazerod/render/api/resource",
+        "//blazerod/render/common",
         "//blazerod/render/common/resource",
         "//blazerod/render/common/util/dispatchers",
         "//blazerod/render/versions/26.3/extension",

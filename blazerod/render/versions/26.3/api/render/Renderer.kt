@@ -26,18 +26,14 @@ interface Renderer<R : Renderer<R, T>, T : Renderer.Type<R, T>> : AutoCloseable 
 
     @ExpectFactory
     interface Factory {
-        fun createVertexShaderTransform(): Renderer<*, *>
         fun createCpuTransform(): Renderer<*, *>
-        fun createComputeShaderTransform(): Renderer<*, *>
     }
 }
 
 interface RendererTypeHolder {
     val types: List<Renderer.Type<*, *>>
 
-    val vertexShaderTransform: Renderer.Type<*, *>
     val cpuTransform: Renderer.Type<*, *>
-    val computeShaderTransform: Renderer.Type<*, *>
 
     @ExpectFactory
     interface Factory {

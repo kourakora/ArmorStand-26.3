@@ -9,17 +9,7 @@
       "AddressModeMixin",
       "GpuBufferSliceMixin",
       "MinecraftClientAccessor",
-      "RenderPipelineBuilderMixin",
-      "RenderPipelineMixin",
-      "RenderPipelineSnippetMixin",
       "RenderSystemMixin",
-      "ShaderTypeMixin",
-      "TextureFormatMixin",
-      "gl.GlCommandEncoderMixin",
-      "gl.GlConstMixin",
-      "gl.GlDeviceMixin",
-      "gl.GlGpuBufferMixin",
-      "gl.GlProgramMixin",
-      "gl.GlRenderPassMixin"
+      "TextureFormatMixin"
   ]
 }
