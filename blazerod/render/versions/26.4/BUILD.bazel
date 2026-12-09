@@ -1,0 +1,47 @@
+load("//rule:jvm_opts.bzl", "kt_jvm_javac_options_set", "kt_jvm_kotlinc_options_set")
+load("//rule:merge_library.bzl", "kt_merge_library")
+
+# VRMC trial: Minecraft 26.x needs Java 25
+kt_jvm_kotlinc_options_set(
+    name = "kotlinc_opts",
+    versions = [25],
+    visibility = ["//visibility:public"],
+    x_lambdas = "indy",
+    x_optin = ["kotlin.uuid.ExperimentalUuidApi"],
+)
+
+kt_jvm_javac_options_set(
+    name = "javac_opts",
+    versions = [25],
+    visibility = ["//visibility:public"],
+)
+
+kt_merge_library(
+    name = "26.4",
+    javac_opts = "//blazerod/render/versions/26.4:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.4:kotlinc_opts_jvm_25",
+    srcs = ["BlazeRodMain.kt"],
+    merge_runtime_deps = [
+        "//blazerod/render/versions/26.4/animation",
+        "//blazerod/render/versions/26.4/animation/context",
+        "//blazerod/render/versions/26.4/api/animation",
+        "//blazerod/render/versions/26.4/api/render",
+        "//blazerod/render/versions/26.4/api/resource",
+        "//blazerod/render/versions/26.4/expect",
+        "//blazerod/render/versions/26.4/extension",
+        "//blazerod/render/versions/26.4/render",
+        "//blazerod/render/versions/26.4/runtime",
+        "//blazerod/render/versions/26.4/runtime/data",
+        "//blazerod/render/versions/26.4/runtime/load",
+        "//blazerod/render/versions/26.4/runtime/renderer",
+        "//blazerod/render/versions/26.4/runtime/uniform",
+        "//blazerod/render/versions/26.4/systems",
+        "//blazerod/render/versions/26.4/util/blaze3d",
+        "//blazerod/render/versions/26.4/util/dispatchers",
+        "//blazerod/render/versions/26.4/util/glsl",
+        "//blazerod/render/versions/26.4/util/gpushaderpool",
+        "//blazerod/render/versions/26.4/util/math",
+        "//blazerod/render/versions/26.4/util/uniform",
+    ],
+    visibility = ["//blazerod/render:__subpackages__"],
+)

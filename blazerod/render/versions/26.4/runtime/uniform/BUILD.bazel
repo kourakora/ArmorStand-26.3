@@ -1,0 +1,20 @@
+load("//rule:merge_library.bzl", "kt_merge_library")
+
+kt_merge_library(
+    name = "uniform",
+    javac_opts = "//blazerod/render/versions/26.4:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.4:kotlinc_opts_jvm_25",
+    srcs = glob(["*.kt"]),
+    merge_deps = [
+        "//blazerod/render/common",
+        "//blazerod/render/common/layout",
+        "//blazerod/render/versions/26.4/util/uniform",
+    ],
+    visibility = ["//blazerod/render:__subpackages__"],
+    deps = [
+        "//game/26.4:game_client_libraries",
+    ] + [
+        "//blazerod/model/model-base",
+        "//blazerod/render/versions/26.4/game:remapped_client_access_widened_named",
+    ],
+)

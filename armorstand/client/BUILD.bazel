@@ -10,6 +10,8 @@ java_library(
 
 kt_merge_library(
     name = "client",
+    javac_opts = "//blazerod/render/versions/26.4:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.4:kotlinc_opts_jvm_25",
     srcs = glob(
         include = [
             "kotlin/**/*.kt",
@@ -27,7 +29,7 @@ kt_merge_library(
         "//armorstand/main",
     ],
     deps = [
-        "//game/1.21.8:game_client_libraries",
+        "//game/26.4:game_client_libraries",
     ] + [
         "//:kotlin_serialization",
         "//armorstand/game:remapped_client_access_widened_named",
@@ -39,16 +41,16 @@ kt_merge_library(
         "//blazerod/render/api/loader",
         "//blazerod/render/api/refcount",
         "//blazerod/render/api/resource",
-        "//blazerod/render/versions/1.21.8/api/animation",
-        "//blazerod/render/versions/1.21.8/api/render",
-        "//blazerod/render/versions/1.21.8/api/resource",
+        "//blazerod/render/versions/26.4/api/animation",
+        "//blazerod/render/versions/26.4/api/render",
+        "//blazerod/render/versions/26.4/api/resource",
         "@maven//:com_illposed_osc_javaosc_core",
         "@maven//:org_jetbrains_kotlin_kotlin_stdlib",
         "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
         "@maven//:org_jetbrains_kotlinx_kotlinx_serialization_core_jvm",
         "@maven//:org_jetbrains_kotlinx_kotlinx_serialization_json_jvm",
-        "@maven_fabric_1_21_8//:io_github_llamalad7_mixinextras_fabric",
-        "@maven_fabric_1_21_8//:net_fabricmc_sponge_mixin",
-        "@maven_fabric_1_21_8//:org_ow2_asm_asm",
+        "@maven_fabric_26_4//:io_github_llamalad7_mixinextras_fabric",
+        "@maven_fabric_26_4//:net_fabricmc_sponge_mixin",
+        "@maven_fabric_26_4//:org_ow2_asm_asm",
     ],
 )

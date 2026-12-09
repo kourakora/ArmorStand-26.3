@@ -2,6 +2,8 @@ load("//rule:merge_library.bzl", "kt_merge_library")
 
 kt_merge_library(
     name = "expect_client",
+    javac_opts = "//blazerod/render/versions/26.4:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.4:kotlinc_opts_jvm_25",
     srcs = glob(
         include = [
             "kotlin/**/*.kt",

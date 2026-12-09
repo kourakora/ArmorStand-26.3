@@ -1,0 +1,36 @@
+load("//rule:merge_library.bzl", "kt_merge_library")
+
+kt_merge_library(
+    name = "renderer",
+    javac_opts = "//blazerod/render/versions/26.4:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.4:kotlinc_opts_jvm_25",
+    srcs = glob(["**/*.kt"]),
+    actual = True,
+    merge_deps = [
+        "//blazerod/render/api/resource",
+        "//blazerod/render/common",
+        "//blazerod/render/common/util/bitmap",
+        "//blazerod/render/common/util/cowbuffer",
+        "//blazerod/render/common/util/iterator",
+        "//blazerod/render/common/util/math",
+        "//blazerod/render/versions/26.4/api/render",
+        "//blazerod/render/versions/26.4/expect",
+        "//blazerod/render/versions/26.4/extension",
+        "//blazerod/render/versions/26.4/render",
+        "//blazerod/render/versions/26.4/runtime",
+        "//blazerod/render/versions/26.4/runtime/data",
+        "//blazerod/render/versions/26.4/runtime/uniform",
+        "//blazerod/render/versions/26.4/systems",
+        "//blazerod/render/versions/26.4/util/gpushaderpool",
+    ],
+    visibility = ["//blazerod/render:__subpackages__"],
+    deps = [
+        "//blazerod/model/model-base",
+        "//blazerod/render/versions/26.4/game:remapped_client_access_widened_named",
+        "@maven//:it_unimi_dsi_fastutil",
+        "@maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+        "@maven//:org_joml_joml",
+        "@maven//:org_lwjgl_lwjgl",
+    ],
+)

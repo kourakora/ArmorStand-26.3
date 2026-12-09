@@ -1,0 +1,95 @@
+load("//blazerod:properties.bzl", "blazerod_version", "home_page", "issue_tracker", "license", "sources_page")
+load("//rule:maven_publish.bzl", "maven_publish")
+load("//rule:merge_library.bzl", "kt_merge_library", "merge_library_jar")
+load("//rule/fabric:mod_json_jar.bzl", "fabric_mod_json_jar")
+
+fabric_mod_json_jar(
+    name = "fabric_mod_json",
+    src = "resources/fabric.mod.json",
+    substitutions = {
+        "${version}": blazerod_version,
+        "${license}": license,
+        "${home_page}": home_page,
+        "${sources_page}": sources_page,
+        "${issue_tracker}": issue_tracker,
+    },
+)
+
+kt_merge_library(
+    name = "fabric_unmapped_unmerged",
+    javac_opts = "//blazerod/render/versions/26.4:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.4:kotlinc_opts_jvm_25",
+    srcs = glob(["**/*.kt"]),
+    actual = True,
+    merge_deps = [
+        "//blazerod/render/api/event",
+        "//blazerod/render/common",
+        "//blazerod/render/common/debug",
+        "//blazerod/render/common/layout",
+        "//blazerod/render/common/physics",
+        "//blazerod/render/versions/26.4/expect",
+        "//blazerod/render/versions/26.4/runtime",
+        "//blazerod/render/versions/26.4/runtime/uniform",
+        "//blazerod/render/versions/26.4/util/dispatchers",
+    ],
+    merge_runtime_deps = [
+        "//blazerod/render/versions/26.4",
+    ],
+    resource_jars = [
+        "//blazerod:icon",
+        ":fabric_mod_json",
+        "//blazerod/render/versions/26.4/game:access_widener",
+        "//blazerod/render/versions/26.4/resources",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [
+        "//blazerod/render/versions/26.4/game:remapped_client_access_widened_named",
+        "//game/26.4:fabric_api_named",
+        "//game/26.4:game_client",
+        # VRMC trial: no Iris for 26.4 in //game/26.4
+        # "//game/26.4:iris_named",
+        "@maven//:org_slf4j_slf4j_api",
+        "@maven_fabric_26_4//:net_fabricmc_fabric_loader",
+    ],
+)
+
+merge_library_jar(
+    name = "fabric_unmapped",
+    manifest_entries = {
+        "Fabric-Loom-Mixin-Remap-Type": "static",
+    },
+    visibility = ["//blazerod/render:__subpackages__"],
+    deps = [
+        ":fabric_unmapped_unmerged",
+        "//blazerod/render/api",
+        "//blazerod/render/common:common_group",
+        "//blazerod/render/versions/26.4",
+    ],
+)
+
+# VRMC trial: 26.x is not obfuscated, so no remapping to intermediary.
+alias(
+    name = "fabric",
+    actual = ":fabric_unmapped",
+    visibility = ["//visibility:public"],
+)
+
+filegroup(
+    name = "fabric_unmapped_sources",
+    srcs = [":fabric_unmapped_sources.jar"],
+)
+
+maven_publish(
+    name = "fabric.publish",
+    src = ":fabric",
+    artifacts = {
+        "sources": ":fabric_unmapped_sources",
+    },
+    coordinates = "top.fifthlight.blazerod:render-fabric-26.4:%s" % blazerod_version,
+    deps = [
+        "//blazerod/model/model-base",
+        "@maven//:org_joml_joml",
+        "@maven//:org_slf4j_slf4j_api",
+        "@maven_fabric_26_4//:net_fabricmc_fabric_language_kotlin",
+    ],
+)

@@ -1,0 +1,26 @@
+load("//rule:merge_library.bzl", "java_merge_library")
+
+java_merge_library(
+    name = "mixin",
+    javacopts = ["--release=25"],
+    srcs = glob(["**/*.java"]),
+    merge_deps = [
+        "//blazerod/render/api/event",
+        "//blazerod/render/versions/26.4/extension",
+        "//blazerod/render/versions/26.4/render",
+        "//blazerod/render/versions/26.4/systems",
+        "//blazerod/render/versions/26.4/util/glsl",
+    ],
+    resource_strip_prefix = "blazerod/render/versions/26.4/mixin/resources",
+    resources = glob(["resources/**"]),
+    visibility = ["//blazerod/render/versions/26.4:__subpackages__"],
+    deps = [
+        "//game/26.4:game_client_libraries",
+    ] + [
+        "//blazerod/render/versions/26.4/game:remapped_client_access_widened_named",
+        "@maven//:org_jetbrains_annotations",
+        "@maven_fabric_26_4//:io_github_llamalad7_mixinextras_fabric",
+        "@maven_fabric_26_4//:net_fabricmc_sponge_mixin",
+        "@maven_fabric_26_4//:org_ow2_asm_asm",
+    ],
+)

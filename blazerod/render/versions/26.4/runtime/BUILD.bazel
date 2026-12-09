@@ -1,0 +1,31 @@
+load("//rule:merge_library.bzl", "kt_merge_library")
+
+kt_merge_library(
+    name = "runtime",
+    javac_opts = "//blazerod/render/versions/26.4:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.4:kotlinc_opts_jvm_25",
+    srcs = glob(["**/*.kt"]),
+    actual = True,
+    merge_deps = [
+        "//blazerod/render/api/physics",
+        "//blazerod/render/api/refcount",
+        "//blazerod/render/api/resource",
+        "//blazerod/render/common",
+        "//blazerod/render/common/physics",
+        "//blazerod/render/common/resource",
+        "//blazerod/render/common/util/cowbuffer",
+        "//blazerod/render/common/util/iterator",
+        "//blazerod/render/common/util/refcount",
+        "//blazerod/render/versions/26.4/api/resource",
+        "//blazerod/render/versions/26.4/extension",
+        "//blazerod/render/versions/26.4/render",
+        "//blazerod/render/versions/26.4/runtime/data",
+    ],
+    visibility = ["//blazerod/render:__subpackages__"],
+    deps = [
+        "//game/26.4:game_client_libraries",
+    ] + [
+        "//blazerod/model/model-base",
+        "//blazerod/render/versions/26.4/game:remapped_client_access_widened_named",
+    ],
+)

@@ -1,0 +1,29 @@
+load("//rule:merge_library.bzl", "kt_merge_library")
+
+kt_merge_library(
+    name = "load",
+    javac_opts = "//blazerod/render/versions/26.4:javac_opts_jvm_25",
+    kotlinc_opts = "//blazerod/render/versions/26.4:kotlinc_opts_jvm_25",
+    srcs = glob(["*.kt"]),
+    actual = True,
+    merge_deps = [
+        "//blazerod/render/api/loader",
+        "//blazerod/render/api/refcount",
+        "//blazerod/render/api/resource",
+        "//blazerod/render/common/resource",
+        "//blazerod/render/common/util/dispatchers",
+        "//blazerod/render/versions/26.4/extension",
+        "//blazerod/render/versions/26.4/render",
+        "//blazerod/render/versions/26.4/runtime",
+        "//blazerod/render/versions/26.4/util/blaze3d",
+    ],
+    visibility = ["//blazerod/render:__subpackages__"],
+    deps = [
+        "//game/26.4:game_client_libraries",
+    ] + [
+        "//blazerod/model/model-base",
+        "//blazerod/render/versions/26.4/game:remapped_client_access_widened_named",
+        "@maven//:org_jetbrains_kotlin_kotlin_stdlib",
+        "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+    ],
+)

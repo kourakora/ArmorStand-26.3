@@ -1,0 +1,9 @@
+load("//rule:merge_library.bzl", "java_merge_library")
+
+java_merge_library(
+    name = "resources",
+    javacopts = ["--release=25"],
+    resource_strip_prefix = "blazerod/render/versions/26.4/resources",
+    resources = glob(["**"]),
+    visibility = ["//blazerod/render/versions/26.4:__subpackages__"],
+)
