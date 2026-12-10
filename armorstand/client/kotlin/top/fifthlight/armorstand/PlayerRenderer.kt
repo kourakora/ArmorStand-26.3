@@ -1,15 +1,12 @@
 package top.fifthlight.armorstand
 
-import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import net.minecraft.client.Minecraft
 import net.minecraft.client.player.AbstractClientPlayer
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.entity.state.PlayerRenderState
-import net.minecraft.world.item.ItemDisplayContext
-import net.minecraft.world.item.ItemStack
+import net.minecraft.client.renderer.SubmitNodeCollector
+import net.minecraft.client.renderer.entity.state.AvatarRenderState
+import net.minecraft.client.renderer.item.ItemStackRenderState
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -19,7 +16,6 @@ import top.fifthlight.armorstand.state.ModelInstanceManager
 import top.fifthlight.armorstand.util.RendererManager
 import top.fifthlight.blazerod.model.Camera
 import top.fifthlight.blazerod.render.api.resource.CameraTransform
-import top.fifthlight.blazerod.render.version_1_21_8.api.render.ScheduledRenderer
 import top.fifthlight.blazerod.render.version_1_21_8.api.resource.debugRender
 import top.fifthlight.blazerod.model.HumanoidTag
 import top.fifthlight.blazerod.render.api.resource.ModelInstance
@@ -76,18 +72,19 @@ object PlayerRenderer {
     private val itemLocalMatrix = Matrix4f()
     private val itemNormalMatrix = Matrix3f()
 
+    // 26.3: the held item is already resolved by the game in the render state (ItemStackRenderState,
+    // with the third person display context of that arm). Hand it to the game's flow with submit.
     private fun renderHeldItem(
         instance: ModelInstance,
-        player: AbstractClientPlayer?,
-        itemStack: ItemStack?,
-        displayContext: ItemDisplayContext,
+        itemState: ItemStackRenderState,
         tag: HumanoidTag,
         matrixStack: PoseStack,
-        consumers: MultiBufferSource,
+        collector: SubmitNodeCollector,
         light: Int,
         overlay: Int,
+        outlineColor: Int,
     ) {
-        if (itemStack == null || itemStack.isEmpty) {
+        if (itemState.isEmpty) {
             return
         }
 
@@ -140,26 +137,14 @@ object PlayerRenderer {
         matrixStack.last().normal().set(
             itemNormalMatrix.set(matrixStack.last().pose()).invert().transpose()
         )
-        if (player != null) {
-            Minecraft.getInstance().itemRenderer.renderStatic(
-                player,
-                itemStack,
-                displayContext,
-                matrixStack,
-                consumers,
-                player.level(),
-                light,
-                overlay,
-                0,
-            )
-        }
+        itemState.submit(matrixStack, collector, light, overlay, outlineColor)
         matrixStack.popPose()
     }
 
     @JvmStatic
     fun updatePlayer(
         player: AbstractClientPlayer,
-        state: PlayerRenderState,
+        state: AvatarRenderState,
     ) {
         val uuid = player.uuid
         val entry = ModelInstanceManager.get(uuid, System.nanoTime())
@@ -174,9 +159,9 @@ object PlayerRenderer {
     @JvmStatic
     fun appendPlayer(
         uuid: UUID,
-        vanillaState: PlayerRenderState,
+        vanillaState: AvatarRenderState,
         matrixStack: PoseStack,
-        consumers: MultiBufferSource,
+        collector: SubmitNodeCollector,
         light: Int,
         overlay: Int,
     ): Boolean {
@@ -193,59 +178,46 @@ object PlayerRenderer {
         instance.lodDistance = matrixStack.last().pose().getTranslation(Vector3f()).length()
         instance.updateRenderData(time)
 
-        val playerEntity = Minecraft.getInstance().level?.getPlayerByUUID(uuid) as? AbstractClientPlayer
-        val mainHandStack = playerEntity?.getItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND)
-        val offHandStack = playerEntity?.getItemInHand(net.minecraft.world.InteractionHand.OFF_HAND)
-        val rightHandStack: ItemStack? = if (vanillaState.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT) mainHandStack else offHandStack
-        val leftHandStack: ItemStack? = if (vanillaState.mainArm == net.minecraft.world.entity.HumanoidArm.RIGHT) offHandStack else mainHandStack
-
         val backupItem = matrixStack.last().copy()
         matrixStack.popPose()
         matrixStack.pushPose()
 
         if (ArmorStandClient.instance.debugBone) {
-            instance.debugRender(matrixStack.last().pose(), consumers, time)
+            instance.debugRender(matrixStack.last().pose(), collector, time)
         } else {
             matrix.set(matrixStack.last().pose())
             matrix.scale(ConfigHolder.config.value.modelScale)
             val currentRenderer = RendererManager.currentRenderer
             val task = instance.createRenderTask(matrix, light, overlay)
-            if (currentRenderer is ScheduledRenderer<*, *> && renderingWorld) {
-                currentRenderer.schedule(task)
-            } else {
-                val mainTarget = Minecraft.getInstance().mainRenderTarget
-                val colorFrameBuffer = RenderSystem.outputColorTextureOverride ?: mainTarget.colorTextureView!!
-                val depthFrameBuffer = RenderSystem.outputDepthTextureOverride ?: mainTarget.depthTextureView
-                currentRenderer.render(
-                    colorFrameBuffer = colorFrameBuffer,
-                    depthFrameBuffer = depthFrameBuffer,
-                    scene = instance.scene,
-                    task = task,
-                )
-                task.release()
-            }
+            // 26.3: hand the model to the game's flow (the collector). The CPU way computes the points
+            // right here, so the task can be given back at once. There is no scheduled (batched) way
+            // in 26.3 yet; it comes back with the GPU way.
+            currentRenderer.render(
+                collector = collector,
+                task = task,
+                scene = instance.scene,
+            )
+            task.release()
 
             renderHeldItem(
                 instance = instance,
-                player = playerEntity,
-                itemStack = rightHandStack,
-                displayContext = ItemDisplayContext.THIRD_PERSON_RIGHT_HAND,
+                itemState = vanillaState.rightHandItemState,
                 tag = HumanoidTag.RIGHT_HAND,
                 matrixStack = matrixStack,
-                consumers = consumers,
+                collector = collector,
                 light = light,
                 overlay = overlay,
+                outlineColor = vanillaState.outlineColor,
             )
             renderHeldItem(
                 instance = instance,
-                player = playerEntity,
-                itemStack = leftHandStack,
-                displayContext = ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+                itemState = vanillaState.leftHandItemState,
                 tag = HumanoidTag.LEFT_HAND,
                 matrixStack = matrixStack,
-                consumers = consumers,
+                collector = collector,
                 light = light,
                 overlay = overlay,
+                outlineColor = vanillaState.outlineColor,
             )
         }
 
@@ -258,14 +230,10 @@ object PlayerRenderer {
         return true
     }
 
+    // 26.3: nothing is scheduled (see appendPlayer), so there is nothing to draw here.
+    // Kept so that the end-of-world-rendering hook stays the same.
     fun executeDraw() {
         renderingWorld = false
-        val mainTarget = Minecraft.getInstance().mainRenderTarget
-        RendererManager.currentRendererScheduled?.let { renderer ->
-            val colorFrameBuffer = RenderSystem.outputColorTextureOverride ?: mainTarget.colorTextureView!!
-            val depthFrameBuffer = RenderSystem.outputDepthTextureOverride ?: mainTarget.depthTextureView
-            renderer.executeTasks(colorFrameBuffer, depthFrameBuffer)
-        }
     }
 
     fun endFrame() {

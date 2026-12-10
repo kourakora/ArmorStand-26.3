@@ -1,6 +1,6 @@
 package top.fifthlight.armorstand.state
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import org.slf4j.LoggerFactory
 import top.fifthlight.armorstand.util.ModelLoaders
 import top.fifthlight.blazerod.model.formats.ModelFileLoaders
@@ -42,7 +42,7 @@ data class AnimationSet(
     val itemActive: Map<ItemActiveKey, AnimationItem> = emptyMap(),
 ) {
     data class ItemActiveKey(
-        val itemName: ResourceLocation,
+        val itemName: Identifier,
         val hand: HandSide,
         val actionType: ActionType,
     ) {
@@ -237,7 +237,7 @@ data object AnimationSetLoader {
                             }
                             val (itemName, hand, action) = parts
                             val item = try {
-                                ResourceLocation.fromNamespaceAndPath("minecraft", itemName.lowercase())
+                                Identifier.fromNamespaceAndPath("minecraft", itemName.lowercase())
                             } catch (ex: Exception) {
                                 logger.warn("Bad item name: $itemName", ex)
                                 continue

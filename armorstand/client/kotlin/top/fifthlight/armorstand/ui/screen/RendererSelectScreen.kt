@@ -35,7 +35,7 @@ class RendererSelectScreen(parent: Screen? = null) : ArmorStandScreen<RendererSe
                 GlobalConfig.RendererKey.COMPUTE_SHADER_TRANSFORM -> true
                 GlobalConfig.RendererKey.CPU_TRANSFORM -> true
             },
-            isAvailable = key.type.isAvailable,
+            isAvailable = key.type?.isAvailable == true,
         )
 
         enum class Speed(val nameKey: String) {
@@ -100,7 +100,8 @@ class RendererSelectScreen(parent: Screen? = null) : ArmorStandScreen<RendererSe
                     column = 4,
                     row = row,
                     widget = checkbox(
-                        value = viewModel.uiState.map { it.currentRenderer == key },
+                        // 26.3: check the way that is really used (an old "vertex" or "compute" shows CPU)
+                        value = viewModel.uiState.map { it.currentRenderer.effective == key },
                         enabled = value.isAvailable,
                     ) {
                         viewModel.setCurrentRenderer(key)

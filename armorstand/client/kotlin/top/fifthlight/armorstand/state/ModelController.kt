@@ -1,13 +1,13 @@
 package top.fifthlight.armorstand.state
 
 import net.minecraft.client.player.AbstractClientPlayer
-import net.minecraft.client.renderer.entity.state.PlayerRenderState
+import net.minecraft.client.renderer.entity.state.AvatarRenderState
 import net.minecraft.core.Direction
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.tags.EntityTypeTags
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
-import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.HumanoidArm
 import net.minecraft.world.entity.Pose
 import top.fifthlight.armorstand.extension.internal.PlayerRenderStateExtInternal
@@ -30,6 +30,18 @@ import top.fifthlight.blazerod.render.version_1_21_8.api.animation.AnimationCont
 import java.util.*
 import kotlin.math.PI
 import kotlin.math.sin
+
+// 26.3: the render state keeps the current swing (null when the arm is not swinging) instead of
+// the 1.21.8 fields swinging and attackArm. Same meaning as 1.21.8: the swinging arm is the main arm
+// for the main hand, and the other arm for the off hand.
+private val AvatarRenderState.swinging: Boolean
+    get() = currentSwing != null
+
+private val AvatarRenderState.attackArm: HumanoidArm
+    get() = when (currentSwing?.hand()) {
+        InteractionHand.OFF_HAND -> mainArm.opposite
+        else -> mainArm
+    }
 
 sealed interface ModelController {
     companion object {
@@ -75,7 +87,7 @@ sealed interface ModelController {
             currentTime,
         )
 
-        var PlayerRenderState.animationPendingValues
+        var AvatarRenderState.animationPendingValues
             get() = (this as PlayerRenderStateExtInternal).`armorstand$getAnimationPendingValues`()
             set(value) = (this as PlayerRenderStateExtInternal).`armorstand$setAnimationPendingValues`(value)
     }
@@ -83,13 +95,13 @@ sealed interface ModelController {
     fun update(
         uuid: UUID,
         player: AbstractClientPlayer,
-        renderState: PlayerRenderState,
+        renderState: AvatarRenderState,
     )
 
     fun apply(
         uuid: UUID,
         instance: ModelInstance,
-        renderState: PlayerRenderState,
+        renderState: AvatarRenderState,
     )
 
     private class JointItem(
@@ -147,10 +159,10 @@ sealed interface ModelController {
         override fun update(
             uuid: UUID,
             player: AbstractClientPlayer,
-            renderState: PlayerRenderState,
+            renderState: AvatarRenderState,
         ) = Unit
 
-        override fun apply(uuid: UUID, instance: ModelInstance, renderState: PlayerRenderState) {
+        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState) {
             val bedOrientation = renderState.bedOrientation
             val bodyYaw = if (renderState.hasPose(Pose.SLEEPING) && bedOrientation != null) {
                 when (bedOrientation) {
@@ -195,13 +207,13 @@ sealed interface ModelController {
         override fun update(
             uuid: UUID,
             player: AbstractClientPlayer,
-            renderState: PlayerRenderState,
+            renderState: AvatarRenderState,
         ) = AnimationContextsFactory.create().player(player).let { context ->
             animationState.updateTime(context)
             renderState.animationPendingValues = animationInstance.update(context, animationState)
         }
 
-        override fun apply(uuid: UUID, instance: ModelInstance, renderState: PlayerRenderState) {
+        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState) {
             renderState.animationPendingValues?.let {
                 animationInstance.apply(instance, it)
                 renderState.animationPendingValues = null
@@ -345,12 +357,12 @@ sealed interface ModelController {
 
         companion object {
             private val horseEntityTypes = listOf(
-                EntityType.HORSE,
-                EntityType.DONKEY,
-                EntityType.MULE,
-                EntityType.LLAMA,
-                EntityType.SKELETON_HORSE,
-                EntityType.ZOMBIE_HORSE,
+                EntityTypes.HORSE,
+                EntityTypes.DONKEY,
+                EntityTypes.MULE,
+                EntityTypes.LLAMA,
+                EntityTypes.SKELETON_HORSE,
+                EntityTypes.ZOMBIE_HORSE,
             )
         }
 
@@ -360,7 +372,7 @@ sealed interface ModelController {
         }
 
         private fun getItemActiveAnimation(
-            itemId: net.minecraft.resources.ResourceLocation,
+            itemId: net.minecraft.resources.Identifier,
             arm: HumanoidArm,
             actionType: AnimationSet.ItemActiveKey.ActionType,
         ): AnimationItemInstance? {
@@ -380,7 +392,7 @@ sealed interface ModelController {
 
         private fun getActionSelection(
             player: AbstractClientPlayer,
-            renderState: PlayerRenderState,
+            renderState: AvatarRenderState,
         ): ActionSelection? {
             if (player.isDeadOrDying) {
                 return null
@@ -516,15 +528,15 @@ sealed interface ModelController {
 
         private fun getBaseState(
             player: AbstractClientPlayer,
-            renderState: PlayerRenderState,
+            renderState: AvatarRenderState,
         ): PlayState {
             val vehicleType = player.vehicle?.type
             return when {
                 player.isDeadOrDying -> PlayState.Dying
 
                 vehicleType in horseEntityTypes -> PlayState.OnHorse
-                vehicleType == EntityType.PIG -> PlayState.OnPig
-                vehicleType?.`is`(EntityTypeTags.BOAT) == true -> PlayState.OnBoat
+                vehicleType == EntityTypes.PIG -> PlayState.OnPig
+                vehicleType?.builtInRegistryHolder()?.`is`(EntityTypeTags.BOAT) == true -> PlayState.OnBoat
                 vehicleType != null -> PlayState.Riding
 
                 renderState.pose == Pose.SLEEPING -> PlayState.Sleeping
@@ -559,7 +571,7 @@ sealed interface ModelController {
         override fun update(
             uuid: UUID,
             player: AbstractClientPlayer,
-            renderState: PlayerRenderState,
+            renderState: AvatarRenderState,
         ): Unit = AnimationContextsFactory.create().player(player).let { context ->
             val newState = getBaseState(player, renderState)
             if (newState != playState) {
@@ -629,7 +641,7 @@ sealed interface ModelController {
             lastHandSwinging = renderState.swinging
         }
 
-        override fun apply(uuid: UUID, instance: ModelInstance, renderState: PlayerRenderState) {
+        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState) {
             if (reset) {
                 instance.clearTransform()
                 reset = false
@@ -701,9 +713,9 @@ sealed interface ModelController {
         private val bones = mutableMapOf<HumanoidTag, Optional<JointItem>>()
         private val expressions = mutableMapOf<Expression.Tag, Optional<ExpressionItem>>()
 
-        override fun update(uuid: UUID, player: AbstractClientPlayer, renderState: PlayerRenderState) = Unit
+        override fun update(uuid: UUID, player: AbstractClientPlayer, renderState: AvatarRenderState) = Unit
 
-        override fun apply(uuid: UUID, instance: ModelInstance, renderState: PlayerRenderState) {
+        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState) {
             val state = VmcMarionetteManager.getState() ?: return
             state.rootTransform?.let {
                 instance.setTransformDecomposed(scene.rootNode.nodeIndex, TransformId.ABSOLUTE) {

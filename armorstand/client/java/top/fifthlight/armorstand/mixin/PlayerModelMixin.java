@@ -4,11 +4,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.entity.state.PlayerRenderState;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,7 +28,10 @@ public abstract class PlayerModelMixin {
     @Shadow
     protected abstract float getWhiteOverlayProgress(LivingEntityRenderState state);
 
-    @WrapOperation(method = "render(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getRenderType(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;ZZZ)Lnet/minecraft/client/renderer/RenderType;"))
+    // 26.3: render(..., MultiBufferSource, light) became submit(..., SubmitNodeCollector, CameraRenderState),
+    // and the light is in the render state (lightCoords). The place is the same: when getRenderType gives
+    // null, the game does not submit its own player model.
+    @WrapOperation(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getRenderType(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;ZZZ)Lnet/minecraft/client/renderer/rendertype/RenderType;"))
     @Nullable
     public <T extends LivingEntity, S extends LivingEntityRenderState, M extends EntityModel<? super S>>
     RenderType render(LivingEntityRenderer<T, S, M> instance,
@@ -38,10 +42,10 @@ public abstract class PlayerModelMixin {
                       Operation<RenderType> original,
                       S livingEntityRenderState,
                       PoseStack matrixStack,
-                      MultiBufferSource vertexConsumerProvider,
-                      int light
+                      SubmitNodeCollector collector,
+                      CameraRenderState cameraState
     ) {
-        if (!(state instanceof PlayerRenderState)) {
+        if (!(state instanceof AvatarRenderState)) {
             return original.call(instance, state, showBody, translucent, showOutline);
         }
         var uuid = ((PlayerRenderStateExtInternal) state).armorstand$getUuid();
@@ -49,7 +53,7 @@ public abstract class PlayerModelMixin {
             return original.call(instance, state, showBody, translucent, showOutline);
         }
         var overlay = getOverlayCoords(state, getWhiteOverlayProgress(livingEntityRenderState));
-        if (!PlayerRenderer.appendPlayer(uuid, (PlayerRenderState) state, matrixStack, vertexConsumerProvider, light, overlay)) {
+        if (!PlayerRenderer.appendPlayer(uuid, (AvatarRenderState) state, matrixStack, collector, state.lightCoords, overlay)) {
             return original.call(instance, state, showBody, translucent, showOutline);
         }
         return null;

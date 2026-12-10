@@ -35,7 +35,8 @@ data class GlobalConfig(
     val heldItemRotY: Float = 180f,
     val heldItemRotZ: Float = 0f,
     val thirdPersonDistanceScale: Float = 1f,
-    val renderer: RendererKey = RendererKey.VERTEX_SHADER_TRANSFORM,
+    // 26.3: only the CPU way exists for now (the GPU ways come back later), so the default is CPU
+    val renderer: RendererKey = RendererKey.CPU_TRANSFORM,
     val vmcUdpPort: Int = 9000,
 ) {
     companion object {
@@ -43,15 +44,17 @@ data class GlobalConfig(
     }
 
     // TODO: get from list, not hard coded
+    // 26.3: the vertex shader and compute shader ways are not built yet (type is null). The keys stay,
+    // so that a config file written by 1.21.8 ("vertex" or "compute") can still be read.
     @Serializable
     enum class RendererKey(
         val nameKey: String,
-        val type: Renderer.Type<*, *>,
+        val type: Renderer.Type<*, *>?,
     ) {
         @SerialName("vertex")
         VERTEX_SHADER_TRANSFORM(
             nameKey = "armorstand.renderer.vertex_shader_transform",
-            type = RendererTypeHolder.vertexShaderTransform,
+            type = null,
         ),
 
         @SerialName("cpu")
@@ -63,8 +66,14 @@ data class GlobalConfig(
         @SerialName("compute")
         COMPUTE_SHADER_TRANSFORM(
             nameKey = "armorstand.renderer.compute_shader_transform",
-            type = RendererTypeHolder.computeShaderTransform,
+            type = null,
         ),
+        ;
+
+        // 26.3: the key that is really used. A key whose way is not built yet (or not available) falls
+        // back to the CPU way. The saved value stays as it is.
+        val effective: RendererKey
+            get() = if (type?.isAvailable == true) this else CPU_TRANSFORM
     }
 
     val modelPath by lazy {

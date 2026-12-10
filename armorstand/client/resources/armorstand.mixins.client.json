@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "top.fifthlight.armorstand.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "injectors": {
     "defaultRequire": 1
   },
@@ -9,9 +9,7 @@
       "ArmorFeatureRendererMixin",
       "CameraMixin",
       "EntityRenderDispatcherMixin",
-      "FrustumMixin",
-      "GameRendererMixin",
-      "MinecraftMixin",
+      "GuiMixin",
       "MouseHandlerMixin",
       "ItemInHandLayerMixin",
       "PlayerEntityRenderStateMixin",

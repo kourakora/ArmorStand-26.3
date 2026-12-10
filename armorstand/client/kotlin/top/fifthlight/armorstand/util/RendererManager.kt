@@ -16,8 +16,9 @@ object RendererManager : AutoCloseable {
                 if (closed) {
                     return@collect
                 }
-                if (newConfig.renderer.type != currentRenderer.type) {
-                    changeRenderer(newConfig.renderer.type)
+                val newType = getRendererType(newConfig.renderer)
+                if (newType != currentRenderer.type) {
+                    changeRenderer(newType)
                 }
             }
         }
@@ -27,11 +28,12 @@ object RendererManager : AutoCloseable {
 
     private fun requireNotClosed() = check(!closed) { "RendererManager is closed" }
 
-    private fun getConfigRendererType() = when (ConfigHolder.config.value.renderer) {
-        GlobalConfig.RendererKey.VERTEX_SHADER_TRANSFORM -> RendererTypeHolder.vertexShaderTransform
-        GlobalConfig.RendererKey.CPU_TRANSFORM -> RendererTypeHolder.cpuTransform
-        GlobalConfig.RendererKey.COMPUTE_SHADER_TRANSFORM -> RendererTypeHolder.computeShaderTransform
-    }
+    // 26.3: a key whose way is not built yet (type is null, or not available) falls back to the CPU way
+    // (the same rule as RendererKey.effective, which the renderer screen shows)
+    private fun getRendererType(key: GlobalConfig.RendererKey): Renderer.Type<*, *> =
+        key.effective.type ?: RendererTypeHolder.cpuTransform
+
+    private fun getConfigRendererType() = getRendererType(ConfigHolder.config.value.renderer)
 
     private var _currentRenderer: Renderer<*, *>? = null
     private var currentRendererSupportScheduling = false
@@ -53,8 +55,11 @@ object RendererManager : AutoCloseable {
     private fun changeRenderer(type: Renderer.Type<*, *>): Renderer<*, *> {
         requireNotClosed()
         val renderer = type.create()
-        if (_currentRenderer != null) {
+        val oldRenderer = _currentRenderer
+        if (oldRenderer != null) {
             ModelInstanceManager.cleanAll()
+            // Close the old renderer, so that its buffers and textures are given back
+            oldRenderer.close()
         }
         _currentRenderer = renderer
         currentRendererSupportScheduling = renderer.type.supportScheduling

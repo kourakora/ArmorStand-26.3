@@ -18,7 +18,8 @@ public abstract class MouseHandlerMixin {
 
     @WrapOperation(method = "handleAccumulatedMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/MouseHandler;isMouseGrabbed()Z"))
     public boolean isCursorLocked(MouseHandler instance, Operation<Boolean> original) {
-        var screen = minecraft.screen;
+        // 26.3: the screen is kept by Gui
+        var screen = minecraft.gui.screen();
         return original.call(instance) && ScreenEvents.MOVE_VIEW.getInvoker().onViewMoved(screen);
     }
 }
