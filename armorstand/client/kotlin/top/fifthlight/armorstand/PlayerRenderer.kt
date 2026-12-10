@@ -71,6 +71,8 @@ object PlayerRenderer {
     private val handWorldRot = Quaternionf()
     private val itemLocalMatrix = Matrix4f()
     private val itemNormalMatrix = Matrix3f()
+    private val restHandVec = Vector3f()
+    private val restAlignRot = Quaternionf()
 
     // 26.3: the held item is already resolved by the game in the render state (ItemStackRenderState,
     // with the third person display context of that arm). Hand it to the game's flow with submit.
@@ -108,6 +110,24 @@ object PlayerRenderer {
         itemLocalMatrix.scale(config.modelScale)
         instance.scene.renderTransform?.applyOnMatrix(itemLocalMatrix)
         itemLocalMatrix.mul(handWorldNoScaleMatrix)
+
+        // VRMC 変更4：何もしていない形（A ポーズなど）の手の向きと、手のひらの位置に合わせる
+        val fingerTag = if (tag == HumanoidTag.LEFT_HAND) {
+            HumanoidTag.LEFT_MIDDLE_PROXIMAL
+        } else {
+            HumanoidTag.RIGHT_MIDDLE_PROXIMAL
+        }
+        val fingerNode = instance.scene.humanoidTagMap[fingerTag]
+        val restHandVector = (fingerNode ?: node).absoluteTransform?.getTranslation(restHandVec)
+        if (restHandVector != null && restHandVector.lengthSquared() > 1e-8f) {
+            if (fingerNode != null) {
+                // 手首と中指の付け根のまんなか（手のひら）に持つ
+                itemLocalMatrix.translate(restHandVector.x * 0.5f, restHandVector.y * 0.5f, restHandVector.z * 0.5f)
+            }
+            // 「真下」を、何もしていない形の手の向きに回す
+            restAlignRot.rotationTo(0f, -1f, 0f, restHandVector.x, restHandVector.y, restHandVector.z)
+            itemLocalMatrix.rotate(restAlignRot)
+        }
 
         itemLocalMatrix.rotateX(Math.toRadians(config.heldItemRotX.toDouble()).toFloat())
         itemLocalMatrix.rotateY(Math.toRadians(config.heldItemRotY.toDouble()).toFloat())

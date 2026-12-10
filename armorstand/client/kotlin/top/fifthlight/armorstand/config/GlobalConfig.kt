@@ -32,7 +32,7 @@ data class GlobalConfig(
     val heldItemOffsetY: Float = 0f,
     val heldItemOffsetZ: Float = 0f,
     val heldItemRotX: Float = -90f,
-    val heldItemRotY: Float = 180f,
+    val heldItemRotY: Float = 0f,
     val heldItemRotZ: Float = 0f,
     val thirdPersonDistanceScale: Float = 1f,
     // 26.3: only the CPU way exists for now (the GPU ways come back later), so the default is CPU
