@@ -230,14 +230,21 @@ data object AnimationSetLoader {
                         }
 
                         name.startsWith("itemActive") -> {
-                            val name = name.substringAfter("itemActive")
-                            val parts = name.split("_")
-                            if (parts.size != 3) {
+                            // 例：name = "itemActive_minecraft.iron_sword_Right_swinging"
+                            val rest = name.substringAfter("itemActive").removePrefix("_")
+                            // rest = "minecraft.iron_sword_Right_swinging"
+                            val parts = rest.split("_")
+                            // parts = ["minecraft.iron", "sword", "Right", "swinging"]
+                            if (parts.size < 3) {
                                 continue
                             }
-                            val (itemName, hand, action) = parts
+                            val action = parts[parts.size - 1]                  // "swinging"（いちばん後ろ）
+                            val hand = parts[parts.size - 2]                    // "Right"（後ろから2番目）
+                            val itemName = parts.dropLast(2).joinToString("_")  // "minecraft.iron_sword"（残りを _ でつなぎ直す）
                             val item = try {
-                                Identifier.fromNamespaceAndPath("minecraft", itemName.lowercase())
+                                val namespace = itemName.substringBefore('.', "minecraft")  // "minecraft"（. が無いときも "minecraft"）
+                                val path = itemName.substringAfter('.')                     // "iron_sword"（. が無いときは全部）
+                                Identifier.fromNamespaceAndPath(namespace.lowercase(), path.lowercase())
                             } catch (ex: Exception) {
                                 logger.warn("Bad item name: $itemName", ex)
                                 continue
