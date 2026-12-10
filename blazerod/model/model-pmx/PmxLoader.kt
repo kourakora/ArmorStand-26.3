@@ -776,7 +776,7 @@ class PmxLoader : ModelFileLoader {
                         limitRadian = limitRadian,
                         links = links,
                     ).also {
-                        effectorToIkDataMap.getOrPut(index, ::mutableListOf).add(it)
+                        effectorToIkDataMap.getOrPut(targetIndex, ::mutableListOf).add(it)
                     }
                 } else {
                     null
