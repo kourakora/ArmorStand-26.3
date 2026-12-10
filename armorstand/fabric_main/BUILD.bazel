@@ -31,6 +31,8 @@ kt_merge_library(
         "//game/26.3:game_client_libraries",
         "//game/26.3:game_client",
         "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
+        "@maven_fabric_26_3//:net_fabricmc_fabric_api_fabric_lifecycle_events_v1",
+        "@maven_fabric_26_3//:net_fabricmc_fabric_api_fabric_networking_api_v1",
         "@maven_fabric_26_3//:net_fabricmc_fabric_loader",
     ],
 )
