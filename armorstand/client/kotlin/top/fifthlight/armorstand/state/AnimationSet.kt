@@ -319,6 +319,8 @@ data object AnimationSetLoader {
             onBoat = onBoat,
             crawl = crawl,
             crawlIdle = crawlIdle,
+            custom = custom,
+            itemActive = itemActive,
         )
     }
 }
