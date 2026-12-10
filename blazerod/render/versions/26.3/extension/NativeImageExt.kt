@@ -25,7 +25,6 @@ object NativeImageExt {
 
     @JvmStatic
     fun read(pixelFormat: NativeImage.Format?, textureType: Texture.TextureType?, buffer: ByteBuffer): NativeImage {
-        require(pixelFormat?.supportedByStb() != false) { throw UnsupportedOperationException("Don't know how to read format $pixelFormat") }
         require(MemoryUtil.memAddress(buffer) != 0L) { "Invalid buffer" }
         textureType?.let { textureType ->
             require(buffer.remaining() >= textureType.magic.size) { "Bad image size: ${buffer.remaining()}, type: $textureType" }
