@@ -1,8 +1,9 @@
 package top.fifthlight.blazerod.render.common.runtime.load
 
-import com.mojang.blaze3d.textures.TextureFormat
-import com.mojang.blaze3d.vertex.VertexFormat
-import com.mojang.blaze3d.vertex.VertexFormatElement
+import com.mojang.blaze3d.platform.NativeImage
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.renderpearl.api.GpuFormat
+import com.mojang.renderpearl.api.pipeline.IndexType
 import kotlinx.coroutines.*
 import top.fifthlight.blazerod.common.resource.MorphTargetGroup
 import top.fifthlight.blazerod.common.resource.RenderPhysicsJoint
@@ -11,9 +12,9 @@ import top.fifthlight.blazerod.model.*
 import top.fifthlight.blazerod.render.api.resource.RenderExpression
 import top.fifthlight.blazerod.render.api.resource.RenderExpressionGroup
 import top.fifthlight.blazerod.render.version_1_21_8.extension.NativeImageExt
-import top.fifthlight.blazerod.render.version_1_21_8.extension.TextureFormatExt
 import top.fifthlight.blazerod.render.version_1_21_8.render.BlazerodVertexFormatElements
 import top.fifthlight.blazerod.render.version_1_21_8.render.BlazerodVertexFormats
+import top.fifthlight.blazerod.render.version_1_21_8.util.blaze3d.blaze3d
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -64,7 +65,8 @@ class ModelPreprocessor private constructor(
                 .slice(bufferView.byteOffset, bufferView.byteLength)
                 .order(ByteOrder.nativeOrder())
             val nativeImage = try {
-                NativeImageExt.read(null, texture.type, byteBuffer)
+                // 26.3: decode every image as RGBA (like vanilla NativeImage.read), so the texture is always RGBA8_UNORM
+                NativeImageExt.read(NativeImage.Format.RGBA, texture.type, byteBuffer)
             } catch (ex: Exception) {
                 throw Exception("Failed to load texture ${texture.name ?: "unnamed"}", ex)
             }
@@ -127,7 +129,7 @@ class ModelPreprocessor private constructor(
     }
 
     private data class IndexBufferLoadInfo(
-        val type: VertexFormat.IndexType,
+        val type: IndexType,
         val bufferIndex: Int,
     )
 
@@ -142,8 +144,8 @@ class ModelPreprocessor private constructor(
                     CompletableDeferred(
                         IndexBufferLoadData(
                             type = when (accessor.componentType) {
-                                Accessor.ComponentType.UNSIGNED_SHORT -> VertexFormat.IndexType.SHORT
-                                Accessor.ComponentType.UNSIGNED_INT -> VertexFormat.IndexType.INT
+                                Accessor.ComponentType.UNSIGNED_SHORT -> IndexType.SHORT
+                                Accessor.ComponentType.UNSIGNED_INT -> IndexType.INT
                                 else -> error("Bad index type: ${accessor.componentType}")
                             },
                             length = accessor.count,
@@ -153,8 +155,8 @@ class ModelPreprocessor private constructor(
                 )
                 IndexBufferLoadInfo(
                     type = when (accessor.componentType) {
-                        Accessor.ComponentType.UNSIGNED_SHORT -> VertexFormat.IndexType.SHORT
-                        Accessor.ComponentType.UNSIGNED_INT -> VertexFormat.IndexType.INT
+                        Accessor.ComponentType.UNSIGNED_SHORT -> IndexType.SHORT
+                        Accessor.ComponentType.UNSIGNED_INT -> IndexType.INT
                         else -> throw AssertionError()
                     },
                     bufferIndex = index,
@@ -172,7 +174,7 @@ class ModelPreprocessor private constructor(
                             flip()
                         }
                     IndexBufferLoadData(
-                        type = VertexFormat.IndexType.SHORT,
+                        type = IndexType.SHORT,
                         length = accessor.count,
                         buffer = byteBuffer,
                     )
@@ -180,7 +182,7 @@ class ModelPreprocessor private constructor(
                 val index = indexBuffers.size
                 indexBuffers.add(loadData)
                 IndexBufferLoadInfo(
-                    type = VertexFormat.IndexType.SHORT,
+                    type = IndexType.SHORT,
                     bufferIndex = index,
                 )
             }
@@ -202,10 +204,11 @@ class ModelPreprocessor private constructor(
             val buffer = ByteBuffer.allocateDirect(stride * vertices).order(ByteOrder.nativeOrder())
 
             for (element in vertexFormat.elements) {
-                val dstOffset = vertexFormat.getOffset(element)
+                // 26.3: an element is (name, offset, GpuFormat). Pick the attribute by its name.
+                val dstOffset = element.offset()
 
-                when (element) {
-                    VertexFormatElement.POSITION -> {
+                when (element.name()) {
+                    DefaultVertexFormat.POSITION_SEMANTIC_NAME -> {
                         val srcAttribute = attributes.position
                         VertexLoadUtil.copyAttributeData(
                             vertices = vertices,
@@ -218,7 +221,7 @@ class ModelPreprocessor private constructor(
                         )
                     }
 
-                    VertexFormatElement.UV0 -> {
+                    DefaultVertexFormat.UV0_SEMANTIC_NAME -> {
                         val srcAttribute = attributes.texcoords.firstOrNull() ?: continue
                         VertexLoadUtil.copyAttributeData(
                             vertices = vertices,
@@ -231,7 +234,7 @@ class ModelPreprocessor private constructor(
                         )
                     }
 
-                    VertexFormatElement.NORMAL -> {
+                    DefaultVertexFormat.NORMAL_SEMANTIC_NAME -> {
                         val srcAttribute = attributes.normal ?: continue
                         VertexLoadUtil.copyAttributeData(
                             vertices = vertices,
@@ -244,7 +247,7 @@ class ModelPreprocessor private constructor(
                         )
                     }
 
-                    VertexFormatElement.COLOR -> {
+                    DefaultVertexFormat.COLOR_SEMANTIC_NAME -> {
                         val srcAttribute = attributes.colors.firstOrNull()
                         if (srcAttribute != null) {
                             VertexLoadUtil.copyAttributeData(
@@ -263,7 +266,7 @@ class ModelPreprocessor private constructor(
                         }
                     }
 
-                    BlazerodVertexFormatElements.JOINT -> {
+                    BlazerodVertexFormatElements.JOINT_SEMANTIC_NAME -> {
                         val srcAttribute = attributes.joints.firstOrNull() ?: continue
                         VertexLoadUtil.copyAttributeData(
                             vertices = vertices,
@@ -276,7 +279,7 @@ class ModelPreprocessor private constructor(
                         )
                     }
 
-                    BlazerodVertexFormatElements.WEIGHT -> {
+                    BlazerodVertexFormatElements.WEIGHT_SEMANTIC_NAME -> {
                         val srcAttribute = attributes.weights.firstOrNull() ?: continue
                         VertexLoadUtil.copyAttributeData(
                             vertices = vertices,
@@ -310,13 +313,13 @@ class ModelPreprocessor private constructor(
     ) {
         companion object {
             fun of(
-                textureFormat: TextureFormat,
+                textureFormat: GpuFormat,
                 itemCount: Int,
                 targetsCount: Int,
             ) = BuildingTarget(
-                buffer = ByteBuffer.allocateDirect(textureFormat.pixelSize() * itemCount * targetsCount)
+                buffer = ByteBuffer.allocateDirect(textureFormat.blockSize() * itemCount * targetsCount)
                     .order(ByteOrder.nativeOrder()),
-                itemStride = textureFormat.pixelSize(),
+                itemStride = textureFormat.blockSize(),
                 targetsCount = targetsCount,
             )
         }
@@ -339,17 +342,17 @@ class ModelPreprocessor private constructor(
         val targets = primitive.targets
         val loadedTargets = coroutineScope.async(dispatcher) {
             val positionTarget = BuildingTarget.of(
-                textureFormat = TextureFormatExt.RGBA32F,
+                textureFormat = GpuFormat.RGBA32_FLOAT,
                 itemCount = verticesCount,
                 targetsCount = targets.count { it.position != null },
             )
             val colorTarget = BuildingTarget.of(
-                textureFormat = TextureFormatExt.RGBA32F,
+                textureFormat = GpuFormat.RGBA32_FLOAT,
                 itemCount = verticesCount,
                 targetsCount = targets.count { it.colors.isNotEmpty() },
             )
             val texCoordTarget = BuildingTarget.of(
-                textureFormat = TextureFormatExt.RG32F,
+                textureFormat = GpuFormat.RG32_FLOAT,
                 itemCount = verticesCount,
                 targetsCount = targets.count { it.texcoords.isNotEmpty() },
             )
@@ -425,15 +428,8 @@ class ModelPreprocessor private constructor(
         skinIndex: Int?,
         primitive: Primitive,
     ): PrimitiveLoadInfo? {
-        val vertexFormatMode = when (primitive.mode) {
-            Primitive.Mode.POINTS -> return null
-            Primitive.Mode.LINE_STRIP -> VertexFormat.Mode.LINE_STRIP
-            Primitive.Mode.LINE_LOOP -> return null
-            Primitive.Mode.LINES -> VertexFormat.Mode.LINES
-            Primitive.Mode.TRIANGLES -> VertexFormat.Mode.TRIANGLES
-            Primitive.Mode.TRIANGLE_STRIP -> VertexFormat.Mode.TRIANGLE_STRIP
-            Primitive.Mode.TRIANGLE_FAN -> VertexFormat.Mode.TRIANGLE_FAN
-        }
+        // 26.3: VertexFormat.Mode -> PrimitiveTopology (table in util/blaze3d). POINTS and LINE_LOOP are skipped as before.
+        val vertexFormatMode = primitive.mode.blaze3d ?: return null
         val skinned =
             skinIndex != null && primitive.attributes.joints.isNotEmpty() && primitive.attributes.weights.isNotEmpty()
         val morphed = primitive.targets.isNotEmpty()

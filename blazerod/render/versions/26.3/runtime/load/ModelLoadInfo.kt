@@ -1,7 +1,9 @@
 package top.fifthlight.blazerod.render.common.runtime.load
 
 import com.mojang.blaze3d.platform.NativeImage
-import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.renderpearl.api.pipeline.IndexType
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
+import com.mojang.renderpearl.api.vertex.VertexFormat
 import kotlinx.coroutines.Deferred
 import top.fifthlight.blazerod.common.resource.MorphTargetGroup
 import top.fifthlight.blazerod.common.resource.RenderPhysicsJoint
@@ -25,7 +27,7 @@ data class TextureLoadData(
 ) : AutoCloseable by nativeImage
 
 data class IndexBufferLoadData(
-    val type: VertexFormat.IndexType,
+    val type: IndexType,
     val length: Int,
     val buffer: ByteBuffer,
 )
@@ -113,7 +115,7 @@ data class MorphTargetsLoadData<Info : Any>(
 
 data class PrimitiveLoadInfo(
     val vertices: Int,
-    val vertexFormatMode: VertexFormat.Mode,
+    val vertexFormatMode: PrimitiveTopology,
     val materialInfo: MaterialLoadInfo?,
     val indexBufferIndex: Int?,
     val vertexBufferIndex: Int,

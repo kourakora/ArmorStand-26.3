@@ -1,6 +1,9 @@
 package top.fifthlight.blazerod.render.common.runtime.load
 
-import com.mojang.blaze3d.vertex.VertexFormatElement
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.renderpearl.api.GpuFormat
+import com.mojang.renderpearl.api.GpuFormat.ComponentType as GpuComponentType
+import com.mojang.renderpearl.api.vertex.VertexFormatElement
 import top.fifthlight.blazerod.model.Accessor
 import top.fifthlight.blazerod.model.elementLength
 import top.fifthlight.blazerod.model.read
@@ -43,131 +46,143 @@ object VertexLoadUtil {
         dstOffset: Int,
         targetElement: VertexFormatElement,
     ) {
-        require(srcAttribute.type.components == targetElement.count()) { "Copy unnormalized data failed: Source element count (${srcAttribute.type.components}) does not match destination element count (${targetElement.count()})" }
+        // 26.3: an element is (name, offset, GpuFormat). The component type and count come from the GpuFormat.
+        val targetFormat = targetElement.format()
+        require(srcAttribute.type.components == targetFormat.componentCount()) { "Copy unnormalized data failed: Source element count (${srcAttribute.type.components}) does not match destination element count (${targetFormat.componentCount()})" }
         if (srcAttribute.bufferView == null) {
             return
         }
         var currentDstOffset = dstOffset
         srcAttribute.read { elementBuffer ->
             repeat(srcAttribute.type.components) { component ->
-                val dstComponentLength = targetElement.type.size()
+                val dstComponentLength = targetFormat.componentType().byteSize()
                 val absoluteDstOffset = currentDstOffset + component * dstComponentLength
                 when (srcAttribute.componentType) {
                     Accessor.ComponentType.BYTE -> {
                         val value = elementBuffer.get()
-                        when (targetElement.type) {
-                            VertexFormatElement.Type.UBYTE, VertexFormatElement.Type.BYTE -> dstBuffer.put(
+                        when (targetFormat.componentType()) {
+                            GpuComponentType.UINT_8, GpuComponentType.SINT_8 -> dstBuffer.put(
                                 absoluteDstOffset,
                                 value
                             )
 
-                            VertexFormatElement.Type.USHORT, VertexFormatElement.Type.SHORT -> dstBuffer.putShort(
+                            GpuComponentType.UINT_16, GpuComponentType.SINT_16 -> dstBuffer.putShort(
                                 absoluteDstOffset,
                                 value.toShort()
                             )
 
-                            VertexFormatElement.Type.UINT, VertexFormatElement.Type.INT -> dstBuffer.putInt(
+                            GpuComponentType.UINT_32, GpuComponentType.SINT_32 -> dstBuffer.putInt(
                                 absoluteDstOffset,
                                 value.toInt()
                             )
 
-                            VertexFormatElement.Type.FLOAT -> dstBuffer.putFloat(
+                            GpuComponentType.FLOAT_32 -> dstBuffer.putFloat(
                                 absoluteDstOffset,
                                 elementBuffer.getFloat()
                             )
+
+                            else -> unsupportedTarget(targetFormat)
                         }
                     }
 
                     Accessor.ComponentType.UNSIGNED_BYTE -> {
                         val value = elementBuffer.get().toUByte()
-                        when (targetElement.type) {
-                            VertexFormatElement.Type.UBYTE, VertexFormatElement.Type.BYTE -> dstBuffer.put(
+                        when (targetFormat.componentType()) {
+                            GpuComponentType.UINT_8, GpuComponentType.SINT_8 -> dstBuffer.put(
                                 absoluteDstOffset,
                                 value.toByte()
                             )
 
-                            VertexFormatElement.Type.USHORT, VertexFormatElement.Type.SHORT -> dstBuffer.putShort(
+                            GpuComponentType.UINT_16, GpuComponentType.SINT_16 -> dstBuffer.putShort(
                                 absoluteDstOffset,
                                 value.toShort()
                             )
 
-                            VertexFormatElement.Type.UINT, VertexFormatElement.Type.INT -> dstBuffer.putInt(
+                            GpuComponentType.UINT_32, GpuComponentType.SINT_32 -> dstBuffer.putInt(
                                 absoluteDstOffset,
                                 value.toInt()
                             )
 
-                            VertexFormatElement.Type.FLOAT -> dstBuffer.putFloat(absoluteDstOffset, value.toFloat())
+                            GpuComponentType.FLOAT_32 -> dstBuffer.putFloat(absoluteDstOffset, value.toFloat())
+
+                            else -> unsupportedTarget(targetFormat)
                         }
                     }
 
                     Accessor.ComponentType.SHORT -> {
                         val value = elementBuffer.getShort()
-                        when (targetElement.type) {
-                            VertexFormatElement.Type.UBYTE, VertexFormatElement.Type.BYTE -> {
+                        when (targetFormat.componentType()) {
+                            GpuComponentType.UINT_8, GpuComponentType.SINT_8 -> {
                                 require(value in Byte.MIN_VALUE..Byte.MAX_VALUE) { "Short input cannot be copied to byte output" }
                                 dstBuffer.put(absoluteDstOffset, value.toByte())
                             }
 
-                            VertexFormatElement.Type.USHORT, VertexFormatElement.Type.SHORT -> dstBuffer.putShort(
+                            GpuComponentType.UINT_16, GpuComponentType.SINT_16 -> dstBuffer.putShort(
                                 absoluteDstOffset,
                                 value
                             )
 
-                            VertexFormatElement.Type.UINT, VertexFormatElement.Type.INT -> dstBuffer.putInt(
+                            GpuComponentType.UINT_32, GpuComponentType.SINT_32 -> dstBuffer.putInt(
                                 absoluteDstOffset,
                                 value.toInt()
                             )
 
-                            VertexFormatElement.Type.FLOAT -> dstBuffer.putFloat(absoluteDstOffset, value.toFloat())
+                            GpuComponentType.FLOAT_32 -> dstBuffer.putFloat(absoluteDstOffset, value.toFloat())
+
+                            else -> unsupportedTarget(targetFormat)
                         }
                     }
 
                     Accessor.ComponentType.UNSIGNED_SHORT -> {
                         val value = elementBuffer.getShort().toUShort()
-                        when (targetElement.type) {
-                            VertexFormatElement.Type.UBYTE, VertexFormatElement.Type.BYTE -> {
+                        when (targetFormat.componentType()) {
+                            GpuComponentType.UINT_8, GpuComponentType.SINT_8 -> {
                                 require(value in UByte.MIN_VALUE..UByte.MAX_VALUE) { "Short input cannot be copied to byte output" }
                                 dstBuffer.put(absoluteDstOffset, value.toByte())
                             }
 
-                            VertexFormatElement.Type.USHORT, VertexFormatElement.Type.SHORT -> dstBuffer.putShort(
+                            GpuComponentType.UINT_16, GpuComponentType.SINT_16 -> dstBuffer.putShort(
                                 absoluteDstOffset,
                                 value.toShort()
                             )
 
-                            VertexFormatElement.Type.UINT, VertexFormatElement.Type.INT -> dstBuffer.putInt(
+                            GpuComponentType.UINT_32, GpuComponentType.SINT_32 -> dstBuffer.putInt(
                                 absoluteDstOffset,
                                 value.toInt()
                             )
 
-                            VertexFormatElement.Type.FLOAT -> dstBuffer.putFloat(absoluteDstOffset, value.toFloat())
+                            GpuComponentType.FLOAT_32 -> dstBuffer.putFloat(absoluteDstOffset, value.toFloat())
+
+                            else -> unsupportedTarget(targetFormat)
                         }
                     }
 
                     Accessor.ComponentType.UNSIGNED_INT -> {
                         val value = elementBuffer.getInt().toUInt()
-                        when (targetElement.type) {
-                            VertexFormatElement.Type.UBYTE, VertexFormatElement.Type.BYTE -> {
+                        when (targetFormat.componentType()) {
+                            GpuComponentType.UINT_8, GpuComponentType.SINT_8 -> {
                                 require(value in UByte.MIN_VALUE..UByte.MAX_VALUE) { "Int input cannot be copied to byte output" }
                                 dstBuffer.put(absoluteDstOffset, value.toByte())
                             }
 
-                            VertexFormatElement.Type.USHORT, VertexFormatElement.Type.SHORT -> {
+                            GpuComponentType.UINT_16, GpuComponentType.SINT_16 -> {
                                 require(value in UShort.MIN_VALUE..UShort.MAX_VALUE) { "Int input cannot be copied to Short output" }
                                 dstBuffer.putShort(absoluteDstOffset, value.toShort())
                             }
 
-                            VertexFormatElement.Type.UINT, VertexFormatElement.Type.INT -> dstBuffer.putInt(
+                            GpuComponentType.UINT_32, GpuComponentType.SINT_32 -> dstBuffer.putInt(
                                 absoluteDstOffset,
                                 value.toInt()
                             )
 
-                            VertexFormatElement.Type.FLOAT -> dstBuffer.putFloat(absoluteDstOffset, value.toFloat())
+                            GpuComponentType.FLOAT_32 -> dstBuffer.putFloat(absoluteDstOffset, value.toFloat())
+
+                            else -> unsupportedTarget(targetFormat)
                         }
                     }
 
                     Accessor.ComponentType.FLOAT -> {
-                        require(targetElement.type == VertexFormatElement.Type.FLOAT) { "Float input can only be copied to float output" }
+                        require(targetFormat.componentType() == GpuComponentType.FLOAT_32) { "Float input can only be copied to float output" }
                         dstBuffer.putFloat(absoluteDstOffset, elementBuffer.getFloat())
                     }
                 }
@@ -181,7 +196,7 @@ object VertexLoadUtil {
         srcAttribute: Accessor,
         dstBuffer: ByteBuffer,
         dstOffset: Int,
-        targetElementType: VertexFormatElement.Type,
+        targetComponentType: GpuComponentType,
         componentsToWrite: Int,
         fillAlphaValue: Float? = null,
     ) {
@@ -196,85 +211,71 @@ object VertexLoadUtil {
 
         var currentDstOffset = dstOffset
         var dstComponentIndex = 0
-        val byteSizePerComponent = targetElementType.size()
+        val byteSizePerComponent = targetComponentType.byteSize()
 
         srcAttribute.readNormalized { value ->
             val absoluteDstOffset = currentDstOffset + dstComponentIndex * byteSizePerComponent
-            when (targetElementType) {
-                VertexFormatElement.Type.FLOAT -> dstBuffer.putFloat(
+            when (targetComponentType) {
+                GpuComponentType.FLOAT_32 -> dstBuffer.putFloat(
                     absoluteDstOffset,
                     value
                 )
 
-                VertexFormatElement.Type.UBYTE -> dstBuffer.put(
+                GpuComponentType.UNORM_8 -> dstBuffer.put(
                     absoluteDstOffset,
                     value.toNormalizedUByte()
                 )
 
-                VertexFormatElement.Type.BYTE -> dstBuffer.put(
+                GpuComponentType.SNORM_8 -> dstBuffer.put(
                     absoluteDstOffset,
                     value.toNormalizedSByte()
                 )
 
-                VertexFormatElement.Type.USHORT -> dstBuffer.putShort(
+                GpuComponentType.UNORM_16 -> dstBuffer.putShort(
                     absoluteDstOffset,
                     value.toNormalizedUShort()
                 )
 
-                VertexFormatElement.Type.SHORT -> dstBuffer.putShort(
+                GpuComponentType.SNORM_16 -> dstBuffer.putShort(
                     absoluteDstOffset,
                     value.toNormalizedSShort()
                 )
 
-                VertexFormatElement.Type.UINT -> dstBuffer.putInt(
-                    absoluteDstOffset,
-                    value.toNormalizedUInt()
-                )
-
-                VertexFormatElement.Type.INT -> dstBuffer.putInt(
-                    absoluteDstOffset,
-                    value.toNormalizedUInt()
-                )
+                // 26.3 has no 32-bit normalized formats
+                else -> throw IllegalArgumentException("Unsupported normalized target component type: $targetComponentType")
             }
             dstComponentIndex++
 
             if (dstComponentIndex == 3 && fillAlphaValue != null) {
                 val absoluteDstOffsetAlpha = currentDstOffset + 3 * byteSizePerComponent
-                when (targetElementType) {
-                    VertexFormatElement.Type.FLOAT -> dstBuffer.putFloat(
+                when (targetComponentType) {
+                    GpuComponentType.FLOAT_32 -> dstBuffer.putFloat(
                         absoluteDstOffsetAlpha,
                         fillAlphaValue
                     )
 
-                    VertexFormatElement.Type.UBYTE -> dstBuffer.put(
+                    GpuComponentType.UNORM_8 -> dstBuffer.put(
                         absoluteDstOffsetAlpha,
                         fillAlphaValue.toNormalizedUByte()
                     )
 
-                    VertexFormatElement.Type.BYTE -> dstBuffer.put(
+                    GpuComponentType.SNORM_8 -> dstBuffer.put(
                         absoluteDstOffsetAlpha,
                         fillAlphaValue.toNormalizedSByte()
                     )
 
-                    VertexFormatElement.Type.USHORT -> dstBuffer.putShort(
+                    GpuComponentType.UNORM_16 -> dstBuffer.putShort(
                         absoluteDstOffsetAlpha,
                         fillAlphaValue.toNormalizedUShort()
                     )
 
-                    VertexFormatElement.Type.SHORT -> dstBuffer.putShort(
+                    GpuComponentType.SNORM_16 -> dstBuffer.putShort(
                         absoluteDstOffsetAlpha,
                         fillAlphaValue.toNormalizedSShort()
                     )
 
-                    VertexFormatElement.Type.UINT -> dstBuffer.putInt(
-                        absoluteDstOffsetAlpha,
-                        fillAlphaValue.toNormalizedUInt()
-                    )
-
-                    VertexFormatElement.Type.INT -> dstBuffer.putInt(
-                        absoluteDstOffsetAlpha,
-                        fillAlphaValue.toNormalizedUInt()
-                    )
+                    // 26.3 has no 32-bit normalized formats
+                    else -> throw IllegalArgumentException("Unsupported normalized target component type: $targetComponentType")
                 }
                 dstComponentIndex++
             }
@@ -298,7 +299,8 @@ object VertexLoadUtil {
         val isFloat = srcAttribute.componentType == Accessor.ComponentType.FLOAT
         require(normalized == srcAttribute.normalized || isFloat) { "Source attribute's normalized ${srcAttribute.normalized} don't match target element $normalized" }
         require(srcAttribute.count == vertices) { "Source attribute's vertex count ${srcAttribute.count} don't match target vertex count $vertices" }
-        val dstLength = element.byteSize()
+        val format = element.format()
+        val dstLength = format.blockSize()
         if (srcAttribute.bufferView == null) {
             return
         }
@@ -306,7 +308,7 @@ object VertexLoadUtil {
         val canCopyRaw = srcAttribute.componentType == Accessor.ComponentType.FLOAT &&
                 !srcAttribute.normalized &&
                 srcAttribute.elementLength == dstLength &&
-                element.type == VertexFormatElement.Type.FLOAT
+                format.componentType() == GpuComponentType.FLOAT_32
 
         if (canCopyRaw) {
             copyRawData(
@@ -319,7 +321,7 @@ object VertexLoadUtil {
             )
         } else if (normalized) {
             val fillAlpha =
-                if (element == VertexFormatElement.COLOR && srcAttribute.type.components == 3 && element.count() == 4) {
+                if (element.name() == DefaultVertexFormat.COLOR_SEMANTIC_NAME && srcAttribute.type.components == 3 && format.componentCount() == 4) {
                     1f
                 } else {
                     null
@@ -330,8 +332,8 @@ object VertexLoadUtil {
                 srcAttribute = srcAttribute,
                 dstBuffer = dstBuffer,
                 dstOffset = dstOffset,
-                targetElementType = element.type,
-                componentsToWrite = element.count(),
+                targetComponentType = format.componentType(),
+                componentsToWrite = format.componentCount(),
                 fillAlphaValue = fillAlpha,
             )
         } else {
@@ -344,4 +346,7 @@ object VertexLoadUtil {
             )
         }
     }
+
+    private fun unsupportedTarget(format: GpuFormat): Nothing =
+        throw IllegalArgumentException("Unsupported unnormalized target format: $format")
 }

@@ -1,17 +1,14 @@
 package top.fifthlight.blazerod.render.common.runtime.load
 
-import com.mojang.blaze3d.buffers.GpuBuffer
 import com.mojang.blaze3d.platform.NativeImage
 import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.textures.GpuTexture
-import com.mojang.blaze3d.textures.TextureFormat
+import com.mojang.renderpearl.api.GpuFormat
+import com.mojang.renderpearl.api.buffers.GpuBuffer
+import com.mojang.renderpearl.api.textures.GpuTexture
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
-import top.fifthlight.blazerod.render.version_1_21_8.extension.GpuBufferExt
-import top.fifthlight.blazerod.render.version_1_21_8.extension.TextureFormatExt
-import top.fifthlight.blazerod.render.version_1_21_8.extension.createBuffer
 import top.fifthlight.blazerod.render.version_1_21_8.render.GpuIndexBuffer
 import top.fifthlight.blazerod.render.version_1_21_8.render.RefCountedGpuBuffer
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.resource.RenderPrimitive
@@ -56,9 +53,9 @@ object ModelResourceLoader {
                     gpuTexture = device.createTexture(
                         name,
                         GpuTexture.USAGE_TEXTURE_BINDING or GpuTexture.USAGE_COPY_DST,
+                        // ModelPreprocessor decodes every image as RGBA
                         when (it.format()) {
-                            NativeImage.Format.RGBA -> TextureFormat.RGBA8
-                            NativeImage.Format.RGB -> TextureFormatExt.RGB8
+                            NativeImage.Format.RGBA -> GpuFormat.RGBA8_UNORM
                             else -> throw IllegalArgumentException("Unknown texture format: ${it.format()}")
                         },
                         nativeImage.width,
@@ -66,16 +63,18 @@ object ModelResourceLoader {
                         1,
                         1
                     )
-                    gpuTexture.setAddressMode(sampler.wrapS.blaze3d, sampler.wrapT.blaze3d)
-                    gpuTexture.setTextureFilter(
-                        sampler.minFilter.blaze3d,
-                        sampler.magFilter.blaze3d,
-                        sampler.minFilter.useMipmap,
-                    )
                     commandEncoder.writeToTexture(gpuTexture, nativeImage)
                 }
                 val textureView = device.createTextureView(gpuTexture)
-                RenderTexture(gpuTexture, textureView)
+                // 26.3: wrap and filter are not on the texture any more. Borrow a shared sampler (never closed by us).
+                val gpuSampler = RenderSystem.getSamplerCache().getSampler(
+                    sampler.wrapS.blaze3d,
+                    sampler.wrapT.blaze3d,
+                    sampler.minFilter.blaze3d,
+                    sampler.magFilter.blaze3d,
+                    sampler.minFilter.useMipmap,
+                )
+                RenderTexture(gpuTexture, textureView, gpuSampler)
             }
         }
         val indexBuffers = info.indexBuffers.mapAll(scope, gpuDispatcher) { indexData ->
@@ -96,11 +95,11 @@ object ModelResourceLoader {
         val vertexBuffers = info.vertexBuffers.mapAll(scope, gpuDispatcher) {
             val device = RenderSystem.getDevice()
             val buffer = RefCountedGpuBuffer(
+                // 26.3: no storage buffer (SSBO) in the public API, so no extra usage
                 device.createBuffer(
-                    labelGetter = null,
-                    usage = GpuBuffer.USAGE_VERTEX,
-                    extraUsage = GpuBufferExt.EXTRA_USAGE_STORAGE_BUFFER,
-                    data = it,
+                    null,
+                    GpuBuffer.USAGE_VERTEX,
+                    it,
                 )
             )
             GpuLoadVertexData(
@@ -117,11 +116,11 @@ object ModelResourceLoader {
                     target.buffer
                 }
                 val device = RenderSystem.getDevice()
+                // 26.3: texel buffer only (see RenderPrimitive.Target)
                 val gpuBuffer = device.createBuffer(
-                    labelGetter = { "Morph target buffer" },
-                    usage = GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER,
-                    extraUsage = GpuBufferExt.EXTRA_USAGE_STORAGE_BUFFER,
-                    data = targetBuffer,
+                    { "Morph target buffer" },
+                    GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER,
+                    targetBuffer,
                 )
                 return RenderPrimitive.Target(
                     gpuBuffer = gpuBuffer,
