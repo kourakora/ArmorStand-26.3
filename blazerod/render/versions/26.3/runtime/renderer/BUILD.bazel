@@ -13,6 +13,7 @@ kt_merge_library(
         "//blazerod/render/common/util/cowbuffer",
         "//blazerod/render/common/util/iterator",
         "//blazerod/render/common/util/math",
+        "//blazerod/render/common/util/refcount",
         "//blazerod/render/versions/26.3/api/render",
         "//blazerod/render/versions/26.3/extension",
         "//blazerod/render/versions/26.3/render",
