@@ -6,8 +6,8 @@
     "defaultRequire": 1
   },
   "client": [
-      "GpuBufferSliceMixin",
       "MinecraftClientAccessor",
+      "MinecraftMixin",
       "RenderSystemMixin"
   ]
 }

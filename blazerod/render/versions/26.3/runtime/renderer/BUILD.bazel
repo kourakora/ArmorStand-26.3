@@ -18,7 +18,6 @@ kt_merge_library(
         "//blazerod/render/versions/26.3/render",
         "//blazerod/render/versions/26.3/runtime",
         "//blazerod/render/versions/26.3/runtime/data",
-        "//blazerod/render/versions/26.3/util/gpushaderpool",
     ],
     visibility = ["//blazerod/render:__subpackages__"],
     deps = [

@@ -1,13 +1,11 @@
 package top.fifthlight.blazerod.render.version_1_21_8.fabric
 
 import net.fabricmc.api.ClientModInitializer
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.minecraft.client.Minecraft
 import org.slf4j.LoggerFactory
 import top.fifthlight.blazerod.physics.PhysicsInterface
 import top.fifthlight.blazerod.render.common.BlazeRod
 import top.fifthlight.blazerod.render.api.event.RenderEvents
-import top.fifthlight.blazerod.render.common.runtime.uniform.UniformBuffer
 import top.fifthlight.blazerod.render.common.debug.*
 import top.fifthlight.blazerod.render.version_1_21_8.util.dispatchers.BlockableEventLoopDispatcher
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.resource.RenderTexture
@@ -41,14 +39,6 @@ object BlazeRodFabric : ClientModInitializer {
         RenderEvents.INITIALIZE_DEVICE.register {
             // Trigger its loading in render thread
             RenderTexture.WHITE_RGBA_TEXTURE
-        }
-
-        RenderEvents.FLIP_FRAME.register {
-            UniformBuffer.clear()
-        }
-
-        ClientLifecycleEvents.CLIENT_STOPPING.register { client ->
-            UniformBuffer.close()
         }
     }
 }

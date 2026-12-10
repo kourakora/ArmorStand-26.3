@@ -29,7 +29,6 @@ kt_merge_library(
         "//blazerod/render/common/physics",
         "//blazerod/render/versions/26.3/expect",
         "//blazerod/render/versions/26.3/runtime",
-        "//blazerod/render/versions/26.3/runtime/uniform",
         "//blazerod/render/versions/26.3/util/dispatchers",
     ],
     merge_runtime_deps = [
