@@ -6,6 +6,10 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+// Line width for the debug lines (RenderTypes.lines() needs it on every vertex in 26.3).
+// Same as LineStateShard(1.0) of the old DEBUG_RENDER_LAYER.
+internal const val DEBUG_LINE_WIDTH = 1f
+
 fun VertexConsumer.drawBox(matrix: Matrix4f, halfSize: Float, color: Int) {
     addVertex(matrix, -halfSize, -halfSize, halfSize).setColor(color)
     addVertex(matrix, halfSize, -halfSize, halfSize).setColor(color)
@@ -43,32 +47,32 @@ fun VertexConsumer.drawBoxWireframe(matrix: Matrix4f, width: Float, height: Floa
     val halfHeight = height / 2.0f
     val halfLength = length / 2.0f
 
-    addVertex(matrix, -halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, -halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, -halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, -halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
+    addVertex(matrix, -halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, -halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, -halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, -halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
 
-    addVertex(matrix, -halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, -halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, -halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, -halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
+    addVertex(matrix, -halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, -halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, -halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, -halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
 
-    addVertex(matrix, -halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, -halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, -halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f)
-    addVertex(matrix, -halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f)
+    addVertex(matrix, -halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, -halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, -halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, -halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, -halfWidth, halfHeight, halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+    addVertex(matrix, -halfWidth, halfHeight, -halfLength).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
 }
 
 fun VertexConsumer.drawSphereWireframe(
@@ -92,8 +96,8 @@ fun VertexConsumer.drawSphereWireframe(
             val x = r * cos(lonAngle)
             val z = r * sin(lonAngle)
 
-            addVertex(matrix, prevX, y, prevZ).setColor(color).setNormal(0f, 1f, 0f)
-            addVertex(matrix, x, y, z).setColor(color).setNormal(0f, 1f, 0f)
+            addVertex(matrix, prevX, y, prevZ).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+            addVertex(matrix, x, y, z).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
 
             prevX = x
             prevZ = z
@@ -113,8 +117,8 @@ fun VertexConsumer.drawSphereWireframe(
             val y = radius * sin(latAngle)
             val z = radius * cos(latAngle) * sin(lonAngle)
 
-            addVertex(matrix, prevX, prevY, prevZ).setColor(color).setNormal(0f, 1f, 0f)
-            addVertex(matrix, x, y, z).setColor(color).setNormal(0f, 1f, 0f)
+            addVertex(matrix, prevX, prevY, prevZ).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+            addVertex(matrix, x, y, z).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
 
             prevX = x
             prevY = y
@@ -142,14 +146,14 @@ fun VertexConsumer.drawCapsuleWireframe(
         val x2 = radius * cos(nextAngle)
         val z2 = radius * sin(nextAngle)
 
-        addVertex(matrix, x1, halfHeight, z1).setColor(color).setNormal(0f, 1f, 0f)
-        addVertex(matrix, x2, halfHeight, z2).setColor(color).setNormal(0f, 1f, 0f)
+        addVertex(matrix, x1, halfHeight, z1).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+        addVertex(matrix, x2, halfHeight, z2).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
 
-        addVertex(matrix, x1, -halfHeight, z1).setColor(color).setNormal(0f, 1f, 0f)
-        addVertex(matrix, x2, -halfHeight, z2).setColor(color).setNormal(0f, 1f, 0f)
+        addVertex(matrix, x1, -halfHeight, z1).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+        addVertex(matrix, x2, -halfHeight, z2).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
 
-        addVertex(matrix, x1, halfHeight, z1).setColor(color).setNormal(0f, 1f, 0f)
-        addVertex(matrix, x1, -halfHeight, z1).setColor(color).setNormal(0f, 1f, 0f)
+        addVertex(matrix, x1, halfHeight, z1).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+        addVertex(matrix, x1, -halfHeight, z1).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
     }
 
     val topCenterY = halfHeight
@@ -169,8 +173,8 @@ fun VertexConsumer.drawCapsuleWireframe(
             val yNextLat = topCenterY + radius * sin(latAngleCurrent)
             val zNextLat = radius * cos(latAngleCurrent) * sin(lonAngleNext)
 
-            addVertex(matrix, xCurrentLat, yCurrentLat, zCurrentLat).setColor(color).setNormal(0f, 1f, 0f)
-            addVertex(matrix, xNextLat, yNextLat, zNextLat).setColor(color).setNormal(0f, 1f, 0f)
+            addVertex(matrix, xCurrentLat, yCurrentLat, zCurrentLat).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+            addVertex(matrix, xNextLat, yNextLat, zNextLat).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
 
             val xCurrentLon = radius * cos(latAngleCurrent) * cos(lonAngleCurrent)
             val yCurrentLon = topCenterY + radius * sin(latAngleCurrent)
@@ -180,8 +184,8 @@ fun VertexConsumer.drawCapsuleWireframe(
             val yNextLon = topCenterY + radius * sin(latAngleNext)
             val zNextLon = radius * cos(latAngleNext) * sin(lonAngleCurrent)
 
-            addVertex(matrix, xCurrentLon, yCurrentLon, zCurrentLon).setColor(color).setNormal(0f, 1f, 0f)
-            addVertex(matrix, xNextLon, yNextLon, zNextLon).setColor(color).setNormal(0f, 1f, 0f)
+            addVertex(matrix, xCurrentLon, yCurrentLon, zCurrentLon).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+            addVertex(matrix, xNextLon, yNextLon, zNextLon).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
         }
     }
     val topPointY = topCenterY + radius
@@ -192,8 +196,8 @@ fun VertexConsumer.drawCapsuleWireframe(
         val yFirstLat = topCenterY + radius * sin(firstLatAngle)
         val zFirstLat = radius * cos(firstLatAngle) * sin(lonAngle)
 
-        addVertex(matrix, 0f, topPointY, 0f).setColor(color).setNormal(0f, 1f, 0f)
-        addVertex(matrix, xFirstLat, yFirstLat, zFirstLat).setColor(color).setNormal(0f, 1f, 0f)
+        addVertex(matrix, 0f, topPointY, 0f).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+        addVertex(matrix, xFirstLat, yFirstLat, zFirstLat).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
     }
 
     val bottomCenterY = -halfHeight
@@ -213,8 +217,8 @@ fun VertexConsumer.drawCapsuleWireframe(
             val yNextLat = bottomCenterY + radius * sin(latAngleCurrent)
             val zNextLat = radius * cos(latAngleCurrent) * sin(lonAngleNext)
 
-            addVertex(matrix, xCurrentLat, yCurrentLat, zCurrentLat).setColor(color).setNormal(0f, 1f, 0f)
-            addVertex(matrix, xNextLat, yNextLat, zNextLat).setColor(color).setNormal(0f, 1f, 0f)
+            addVertex(matrix, xCurrentLat, yCurrentLat, zCurrentLat).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+            addVertex(matrix, xNextLat, yNextLat, zNextLat).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
 
             val xCurrentLon = radius * cos(latAngleCurrent) * cos(lonAngleCurrent)
             val yCurrentLon = bottomCenterY + radius * sin(latAngleCurrent)
@@ -224,8 +228,8 @@ fun VertexConsumer.drawCapsuleWireframe(
             val yNextLon = bottomCenterY + radius * sin(latAngleNext)
             val zNextLon = radius * cos(latAngleNext) * sin(lonAngleCurrent)
 
-            addVertex(matrix, xCurrentLon, yCurrentLon, zCurrentLon).setColor(color).setNormal(0f, 1f, 0f)
-            addVertex(matrix, xNextLon, yNextLon, zNextLon).setColor(color).setNormal(0f, 1f, 0f)
+            addVertex(matrix, xCurrentLon, yCurrentLon, zCurrentLon).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+            addVertex(matrix, xNextLon, yNextLon, zNextLon).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
         }
     }
 
@@ -237,7 +241,7 @@ fun VertexConsumer.drawCapsuleWireframe(
         val yFirstLat = bottomCenterY + radius * sin(firstLatAngle)
         val zFirstLat = radius * cos(firstLatAngle) * sin(lonAngle)
 
-        addVertex(matrix, 0f, bottomPointY, 0f).setColor(color).setNormal(0f, 1f, 0f)
-        addVertex(matrix, xFirstLat, yFirstLat, zFirstLat).setColor(color).setNormal(0f, 1f, 0f)
+        addVertex(matrix, 0f, bottomPointY, 0f).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
+        addVertex(matrix, xFirstLat, yFirstLat, zFirstLat).setColor(color).setNormal(0f, 1f, 0f).setLineWidth(DEBUG_LINE_WIDTH)
     }
 }

@@ -1,28 +1,11 @@
 package top.fifthlight.blazerod.render.version_1_21_8.runtime.node.component
 
-import net.minecraft.client.renderer.RenderPipelines
-import net.minecraft.client.renderer.RenderStateShard
-import net.minecraft.client.renderer.RenderType
 import top.fifthlight.blazerod.render.common.util.refcount.AbstractRefCount
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.node.RenderNodeImpl
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.node.UpdatePhase
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.ModelInstanceImpl
-import java.util.*
 
 sealed class RenderNodeComponent<C : RenderNodeComponent<C>> : AbstractRefCount() {
-    companion object {
-        protected val DEBUG_RENDER_LAYER: RenderType.CompositeRenderType = RenderType.create(
-            "blazerod_joint_debug_lines",
-            1536,
-            RenderPipelines.LINES,
-            RenderType.CompositeState.builder()
-                .setLineState(RenderStateShard.LineStateShard(OptionalDouble.of(1.0)))
-                .setLayeringState(RenderStateShard.VIEW_OFFSET_Z_LAYERING)
-                .setOutputState(RenderStateShard.ITEM_ENTITY_TARGET)
-                .createCompositeState(false)
-        )
-    }
-
     override val typeId: String
         get() = "node"
 

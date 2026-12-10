@@ -1,5 +1,7 @@
 package top.fifthlight.blazerod.render.version_1_21_8.runtime.node.component
 
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.util.CommonColors
 import org.joml.Matrix4f
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.ModelInstanceImpl
@@ -43,16 +45,18 @@ class JointComponent(
                 if (node.hasComponentOfType(Type.InfluenceSource)) {
                     return
                 }
-                val consumers = phase.multiBufferSource
                 // TODO: find the real parent joint
                 node.parent?.let { parentJoint ->
-                    val buffer = consumers.getBuffer(DEBUG_RENDER_LAYER)
-
+                    // Compute the matrices now: the game calls the lambda below later.
                     val parent =
                         phase.viewProjectionMatrix.mul(instance.getWorldTransform(parentJoint), Matrix4f())
-                    buffer.addVertex(parent, 0f, 0f, 0f).setColor(CommonColors.YELLOW).setNormal(0f, 1f, 0f)
                     val self = phase.viewProjectionMatrix.mul(instance.getWorldTransform(node), Matrix4f())
-                    buffer.addVertex(self, 0f, 0f, 0f).setColor(CommonColors.RED).setNormal(0f, 1f, 0f)
+                    phase.collector.submitCustomGeometry(PoseStack(), RenderTypes.lines()) { _, buffer ->
+                        buffer.addVertex(parent, 0f, 0f, 0f).setColor(CommonColors.YELLOW).setNormal(0f, 1f, 0f)
+                            .setLineWidth(DEBUG_LINE_WIDTH)
+                        buffer.addVertex(self, 0f, 0f, 0f).setColor(CommonColors.RED).setNormal(0f, 1f, 0f)
+                            .setLineWidth(DEBUG_LINE_WIDTH)
+                    }
                 }
             }
 

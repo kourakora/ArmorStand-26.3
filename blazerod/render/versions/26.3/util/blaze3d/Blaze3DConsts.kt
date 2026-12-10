@@ -1,23 +1,21 @@
 package top.fifthlight.blazerod.render.version_1_21_8.util.blaze3d
 
-import com.mojang.blaze3d.textures.AddressMode
-import com.mojang.blaze3d.textures.FilterMode
-import com.mojang.blaze3d.vertex.VertexFormat
-import com.mojang.blaze3d.vertex.VertexFormatElement
-import top.fifthlight.blazerod.model.Accessor.ComponentType
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
+import com.mojang.renderpearl.api.textures.AddressMode
+import com.mojang.renderpearl.api.textures.FilterMode
 import top.fifthlight.blazerod.model.Primitive
 import top.fifthlight.blazerod.model.Texture
-import top.fifthlight.blazerod.render.version_1_21_8.extension.AddressModeExt
 
-val Primitive.Mode.blaze3d
+// 26.3: VertexFormat.Mode -> PrimitiveTopology. 26.3 has no thick LINE_STRIP; DEBUG_LINE_STRIP is the only strip of lines.
+val Primitive.Mode.blaze3d: PrimitiveTopology?
     get() = when (this) {
         Primitive.Mode.POINTS -> null
-        Primitive.Mode.LINE_STRIP -> VertexFormat.Mode.LINE_STRIP
+        Primitive.Mode.LINE_STRIP -> PrimitiveTopology.DEBUG_LINE_STRIP
         Primitive.Mode.LINE_LOOP -> null
-        Primitive.Mode.LINES -> VertexFormat.Mode.LINES
-        Primitive.Mode.TRIANGLES -> VertexFormat.Mode.TRIANGLES
-        Primitive.Mode.TRIANGLE_STRIP -> VertexFormat.Mode.TRIANGLE_STRIP
-        Primitive.Mode.TRIANGLE_FAN -> VertexFormat.Mode.TRIANGLE_FAN
+        Primitive.Mode.LINES -> PrimitiveTopology.LINES
+        Primitive.Mode.TRIANGLES -> PrimitiveTopology.TRIANGLES
+        Primitive.Mode.TRIANGLE_STRIP -> PrimitiveTopology.TRIANGLE_STRIP
+        Primitive.Mode.TRIANGLE_FAN -> PrimitiveTopology.TRIANGLE_FAN
     }
 
 val Primitive.Attributes.Key.usageName
@@ -31,20 +29,11 @@ val Primitive.Attributes.Key.usageName
         Primitive.Attributes.Key.WEIGHTS -> "Weight"
     }
 
-val ComponentType.blaze3d: VertexFormatElement.Type
-    get() = when (this) {
-        ComponentType.BYTE -> VertexFormatElement.Type.BYTE
-        ComponentType.UNSIGNED_BYTE -> VertexFormatElement.Type.UBYTE
-        ComponentType.SHORT -> VertexFormatElement.Type.SHORT
-        ComponentType.UNSIGNED_SHORT -> VertexFormatElement.Type.USHORT
-        ComponentType.UNSIGNED_INT -> VertexFormatElement.Type.UINT
-        ComponentType.FLOAT -> VertexFormatElement.Type.FLOAT
-    }
-
 val Texture.Sampler.WrapMode.blaze3d: AddressMode
     get() = when (this) {
         Texture.Sampler.WrapMode.REPEAT -> AddressMode.REPEAT
-        Texture.Sampler.WrapMode.MIRRORED_REPEAT -> AddressModeExt.MIRRORED_REPEAT
+        // 26.3 has no MIRRORED_REPEAT (only REPEAT and CLAMP_TO_EDGE). Use REPEAT as the closest.
+        Texture.Sampler.WrapMode.MIRRORED_REPEAT -> AddressMode.REPEAT
         Texture.Sampler.WrapMode.CLAMP_TO_EDGE -> AddressMode.CLAMP_TO_EDGE
     }
 

@@ -1,18 +1,17 @@
 package top.fifthlight.blazerod.render.version_1_21_8.runtime.resource
 
-import com.mojang.blaze3d.buffers.GpuBuffer
-import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.renderpearl.api.buffers.GpuBuffer
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
 import top.fifthlight.blazerod.common.resource.MorphTargetGroup
 import top.fifthlight.blazerod.render.common.util.refcount.AbstractRefCount
-import top.fifthlight.blazerod.render.version_1_21_8.extension.GpuBufferExt
-import top.fifthlight.blazerod.render.version_1_21_8.extension.extraUsage
 import top.fifthlight.blazerod.render.version_1_21_8.render.GpuIndexBuffer
 import top.fifthlight.blazerod.render.version_1_21_8.render.RefCountedGpuBuffer
 import java.nio.ByteBuffer
 
 class RenderPrimitive(
     val vertices: Int,
-    val vertexFormatMode: VertexFormat.Mode,
+    // 26.3: VertexFormat.Mode -> PrimitiveTopology (name kept to keep the callers unchanged)
+    val vertexFormatMode: PrimitiveTopology,
     val gpuVertexBuffer: RefCountedGpuBuffer?,
     val cpuVertexBuffer: ByteBuffer?,
     val indexBuffer: GpuIndexBuffer?,
@@ -45,11 +44,10 @@ class RenderPrimitive(
         val slice = gpuBuffer?.slice()
 
         init {
+            // 26.3 has no SSBO in the public API, so only the texel buffer is allowed.
             gpuBuffer?.let {
-                val tbo = gpuBuffer.usage() and GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER != 0
-                val ssbo = gpuBuffer.extraUsage and GpuBufferExt.EXTRA_USAGE_STORAGE_BUFFER != 0
-                require(tbo || ssbo) {
-                    "RenderPrimitive's target should have buffer with usage USAGE_UNIFORM_TEXEL_BUFFER or EXTRA_USAGE_STORAGE_BUFFER"
+                require(it.usage() and GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER != 0) {
+                    "RenderPrimitive's target should have buffer with usage USAGE_UNIFORM_TEXEL_BUFFER"
                 }
             }
         }

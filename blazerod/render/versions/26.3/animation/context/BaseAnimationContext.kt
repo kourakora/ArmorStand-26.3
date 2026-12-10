@@ -35,19 +35,22 @@ open class BaseAnimationContext(
 
         AnimationContext.Property.WorldTimeOfDay -> world?.let { world ->
             floatBuffer.apply {
-                value = world.dayTime.toFloat() / 24000f
+                // 26.3: dayTime -> the overworld clock (1.21.8 dayTime was shared by all dimensions)
+                value = world.overworldClockTime.toFloat() / 24000f
             }
         }
 
         AnimationContext.Property.WorldTimeStamp -> world?.let { world ->
             intBuffer.apply {
-                value = world.dayTime.toInt()
+                value = world.overworldClockTime.toInt()
             }
         }
 
         AnimationContext.Property.WorldMoonPhase -> world?.let { world ->
             intBuffer.apply {
-                value = world.moonPhase
+                // 26.3: moonPhase was removed. Same cycle as 1.21.8: 8 phases, one per 24000 ticks of the overworld clock
+                // (0 = full moon). The MOON_PHASE attribute is overworld-only and position based, so it is not used.
+                value = Math.floorMod(world.overworldClockTime / 24000L, 8L).toInt()
             }
         }
 

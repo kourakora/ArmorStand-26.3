@@ -1,6 +1,6 @@
 package top.fifthlight.blazerod.render.version_1_21_8.runtime
 
-import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.SubmitNodeCollector
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
 import org.lwjgl.system.MemoryStack
@@ -334,8 +334,8 @@ class ModelInstanceImpl(
 
     override fun getCameraTransform(index: Int) = modelData.cameraTransforms.getOrNull(index)
 
-    override fun debugRender(viewProjectionMatrix: Matrix4fc, bufferSource: MultiBufferSource, time: Float) {
-        scene.debugRender(this, viewProjectionMatrix, bufferSource, time)
+    override fun debugRender(viewProjectionMatrix: Matrix4fc, collector: SubmitNodeCollector, time: Float) {
+        scene.debugRender(this, viewProjectionMatrix, collector, time)
     }
 
     override fun updateRenderData(time: Float) {

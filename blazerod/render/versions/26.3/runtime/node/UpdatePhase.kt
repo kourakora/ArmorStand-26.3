@@ -1,6 +1,6 @@
 package top.fifthlight.blazerod.render.version_1_21_8.runtime.node
 
-import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.SubmitNodeCollector
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
 
@@ -35,7 +35,7 @@ sealed class UpdatePhase(
 
     data class DebugRender(
         val viewProjectionMatrix: Matrix4fc,
-        val multiBufferSource: MultiBufferSource,
+        val collector: SubmitNodeCollector,
     ) : UpdatePhase(
         type = Type.DEBUG_RENDER,
     )

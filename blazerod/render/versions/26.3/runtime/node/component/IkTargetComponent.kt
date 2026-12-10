@@ -1,6 +1,7 @@
 package top.fifthlight.blazerod.render.version_1_21_8.runtime.node.component
 
-import net.minecraft.client.renderer.RenderType
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.util.CommonColors
 import org.joml.*
 import top.fifthlight.blazerod.model.TransformId
@@ -354,39 +355,38 @@ class IkTargetComponent(
             }
 
             is UpdatePhase.DebugRender -> {
-                val consumers = phase.multiBufferSource
-
-                val boxBuffer = consumers.getBuffer(RenderType.debugQuads())
-                for (joint in chains) {
-                    val jointMatrix =
-                        phase.viewProjectionMatrix.mul(instance.getWorldTransform(joint.nodeIndex), Matrix4f())
-                    boxBuffer.drawBox(jointMatrix, 0.005f, CommonColors.BLUE)
+                // Compute the matrices now: the game calls the lambdas below later.
+                val jointMatrices = chains.map { joint ->
+                    phase.viewProjectionMatrix.mul(instance.getWorldTransform(joint.nodeIndex), Matrix4f())
                 }
-
                 val effectorMatrix =
                     phase.viewProjectionMatrix.mul(instance.getWorldTransform(effectorNodeIndex), Matrix4f())
-                boxBuffer.drawBox(effectorMatrix, 0.01f, CommonColors.RED)
-
                 val targetMatrix = phase.viewProjectionMatrix.mul(instance.getWorldTransform(node), Matrix4f())
-                boxBuffer.drawBox(targetMatrix, 0.01f, CommonColors.GREEN)
 
-                val lineBuffer = consumers.getBuffer(DEBUG_RENDER_LAYER)
-                for (joint in chains) {
-                    val jointMatrix =
-                        phase.viewProjectionMatrix.mul(instance.getWorldTransform(joint.nodeIndex), Matrix4f())
-                    val lineSize = .05f
-                    lineBuffer.addVertex(jointMatrix, 0.0f, 0.0f, 0.0f).setColor(CommonColors.RED)
-                        .setNormal(0.0f, 1.0f, 0.0f)
-                    lineBuffer.addVertex(jointMatrix, lineSize, 0.0f, 0.0f).setColor(CommonColors.RED)
-                        .setNormal(0.0f, 1.0f, 0.0f)
-                    lineBuffer.addVertex(jointMatrix, 0.0f, lineSize, 0.0f).setColor(CommonColors.GREEN)
-                        .setNormal(0.0f, 1.0f, 0.0f)
-                    lineBuffer.addVertex(jointMatrix, 0.0f, lineSize, lineSize).setColor(CommonColors.GREEN)
-                        .setNormal(0.0f, 1.0f, 0.0f)
-                    lineBuffer.addVertex(jointMatrix, lineSize, 0.0f, 0.0f).setColor(CommonColors.BLUE)
-                        .setNormal(0.0f, 1.0f, 0.0f)
-                    lineBuffer.addVertex(jointMatrix, lineSize, 0.0f, lineSize).setColor(CommonColors.BLUE)
-                        .setNormal(0.0f, 1.0f, 0.0f)
+                phase.collector.submitCustomGeometry(PoseStack(), RenderTypes.debugQuads()) { _, boxBuffer ->
+                    for (jointMatrix in jointMatrices) {
+                        boxBuffer.drawBox(jointMatrix, 0.005f, CommonColors.BLUE)
+                    }
+                    boxBuffer.drawBox(effectorMatrix, 0.01f, CommonColors.RED)
+                    boxBuffer.drawBox(targetMatrix, 0.01f, CommonColors.GREEN)
+                }
+
+                phase.collector.submitCustomGeometry(PoseStack(), RenderTypes.lines()) { _, lineBuffer ->
+                    for (jointMatrix in jointMatrices) {
+                        val lineSize = .05f
+                        lineBuffer.addVertex(jointMatrix, 0.0f, 0.0f, 0.0f).setColor(CommonColors.RED)
+                            .setNormal(0.0f, 1.0f, 0.0f).setLineWidth(DEBUG_LINE_WIDTH)
+                        lineBuffer.addVertex(jointMatrix, lineSize, 0.0f, 0.0f).setColor(CommonColors.RED)
+                            .setNormal(0.0f, 1.0f, 0.0f).setLineWidth(DEBUG_LINE_WIDTH)
+                        lineBuffer.addVertex(jointMatrix, 0.0f, lineSize, 0.0f).setColor(CommonColors.GREEN)
+                            .setNormal(0.0f, 1.0f, 0.0f).setLineWidth(DEBUG_LINE_WIDTH)
+                        lineBuffer.addVertex(jointMatrix, 0.0f, lineSize, lineSize).setColor(CommonColors.GREEN)
+                            .setNormal(0.0f, 1.0f, 0.0f).setLineWidth(DEBUG_LINE_WIDTH)
+                        lineBuffer.addVertex(jointMatrix, lineSize, 0.0f, 0.0f).setColor(CommonColors.BLUE)
+                            .setNormal(0.0f, 1.0f, 0.0f).setLineWidth(DEBUG_LINE_WIDTH)
+                        lineBuffer.addVertex(jointMatrix, lineSize, 0.0f, lineSize).setColor(CommonColors.BLUE)
+                            .setNormal(0.0f, 1.0f, 0.0f).setLineWidth(DEBUG_LINE_WIDTH)
+                    }
                 }
             }
 

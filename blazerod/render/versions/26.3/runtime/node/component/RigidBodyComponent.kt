@@ -1,5 +1,7 @@
 package top.fifthlight.blazerod.render.version_1_21_8.runtime.node.component
 
+import com.mojang.blaze3d.vertex.PoseStack
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.util.CommonColors
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -129,9 +131,7 @@ class RigidBodyComponent(
             }
 
             is UpdatePhase.DebugRender -> {
-                val consumers = phase.multiBufferSource
-                val vertexBuffer = consumers.getBuffer(DEBUG_RENDER_LAYER)
-
+                // Compute the matrix now: the game calls the lambda below later.
                 val nodeTransformMatrix = instance.getWorldTransform(node)
                 val matrix = phase.viewProjectionMatrix.mul(nodeTransformMatrix, Matrix4f())
 
@@ -141,34 +141,36 @@ class RigidBodyComponent(
                     RigidBody.PhysicsMode.PHYSICS_PLUS_BONE -> CommonColors.GREEN
                 }
 
-                when (rigidBodyData.shape) {
-                    RigidBody.ShapeType.SPHERE -> {
-                        vertexBuffer.drawSphereWireframe(
-                            matrix = matrix,
-                            radius = rigidBodyData.shapeSize.x(),
-                            segments = 16,
-                            color = color,
-                        )
-                    }
+                phase.collector.submitCustomGeometry(PoseStack(), RenderTypes.lines()) { _, vertexBuffer ->
+                    when (rigidBodyData.shape) {
+                        RigidBody.ShapeType.SPHERE -> {
+                            vertexBuffer.drawSphereWireframe(
+                                matrix = matrix,
+                                radius = rigidBodyData.shapeSize.x(),
+                                segments = 16,
+                                color = color,
+                            )
+                        }
 
-                    RigidBody.ShapeType.BOX -> {
-                        vertexBuffer.drawBoxWireframe(
-                            matrix = matrix,
-                            width = rigidBodyData.shapeSize.x(),
-                            height = rigidBodyData.shapeSize.y(),
-                            length = rigidBodyData.shapeSize.z(),
-                            color = color,
-                        )
-                    }
+                        RigidBody.ShapeType.BOX -> {
+                            vertexBuffer.drawBoxWireframe(
+                                matrix = matrix,
+                                width = rigidBodyData.shapeSize.x(),
+                                height = rigidBodyData.shapeSize.y(),
+                                length = rigidBodyData.shapeSize.z(),
+                                color = color,
+                            )
+                        }
 
-                    RigidBody.ShapeType.CAPSULE -> {
-                        vertexBuffer.drawCapsuleWireframe(
-                            matrix = matrix,
-                            radius = rigidBodyData.shapeSize.x(),
-                            height = rigidBodyData.shapeSize.y(),
-                            segments = 16,
-                            color = color,
-                        )
+                        RigidBody.ShapeType.CAPSULE -> {
+                            vertexBuffer.drawCapsuleWireframe(
+                                matrix = matrix,
+                                radius = rigidBodyData.shapeSize.x(),
+                                height = rigidBodyData.shapeSize.y(),
+                                segments = 16,
+                                color = color,
+                            )
+                        }
                     }
                 }
             }

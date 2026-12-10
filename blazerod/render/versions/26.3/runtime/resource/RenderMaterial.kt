@@ -1,6 +1,6 @@
 package top.fifthlight.blazerod.render.version_1_21_8.runtime.resource
 
-import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.renderpearl.api.vertex.VertexFormat
 import top.fifthlight.blazerod.render.common.util.refcount.AbstractRefCount
 import top.fifthlight.blazerod.model.Material.AlphaMode
 import top.fifthlight.blazerod.model.Material.AlphaMode.OPAQUE

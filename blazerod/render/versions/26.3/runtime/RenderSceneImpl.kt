@@ -1,7 +1,7 @@
 package top.fifthlight.blazerod.render.version_1_21_8.runtime
 
 import it.unimi.dsi.fastutil.ints.Int2ReferenceOpenHashMap
-import net.minecraft.client.renderer.MultiBufferSource
+import net.minecraft.client.renderer.SubmitNodeCollector
 import org.joml.Matrix4fc
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -286,7 +286,7 @@ class RenderSceneImpl(
     fun debugRender(
         instance: ModelInstanceImpl,
         viewProjectionMatrix: Matrix4fc,
-        bufferSource: MultiBufferSource,
+        collector: SubmitNodeCollector,
         time: Float,
     ) {
         if (debugRenderNodes.isEmpty()) {
@@ -305,7 +305,7 @@ class RenderSceneImpl(
             executePhase(instance, UpdatePhase.GlobalTransformPropagation)
             updatePhysics(instance, time)
         }
-        executePhase(instance, UpdatePhase.DebugRender(viewProjectionMatrix, bufferSource))
+        executePhase(instance, UpdatePhase.DebugRender(viewProjectionMatrix, collector))
     }
 
     fun updateRenderData(instance: ModelInstanceImpl, time: Float) {
