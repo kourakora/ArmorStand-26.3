@@ -5,10 +5,10 @@ import kotlinx.coroutines.*
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import top.fifthlight.armorstand.ArmorStandClient.Companion.animationKeyBinding
 import top.fifthlight.armorstand.ArmorStandClient.Companion.configKeyBinding
 import top.fifthlight.armorstand.ArmorStandClient.Companion.modelSwitchKeyBinding
@@ -68,14 +68,17 @@ object ArmorStandFabricClient : ArmorStandFabric(), ArmorStandClient, ClientModI
 
         ConfigHolder.read()
 
-        WorldRenderEvents.BEFORE_ENTITIES.register { context ->
+        // 26.3: entities are collected (submitFeatures) before START_MAIN and drawn later in the main
+        // pass, so the "after entities" work waits until the translucent submits (entityTranslucent)
+        // have been drawn.
+        LevelRenderEvents.START_MAIN.register { context ->
             PlayerRenderer.startRenderWorld()
         }
-        WorldRenderEvents.AFTER_ENTITIES.register { context ->
+        LevelRenderEvents.AFTER_TRANSLUCENT_FEATURES.register { context ->
             PlayerRenderer.executeDraw()
             ModelInstanceManager.cleanup(System.nanoTime())
         }
-        WorldRenderEvents.END.register { context ->
+        LevelRenderEvents.END_MAIN.register { context ->
             PlayerRenderer.endFrame()
         }
         RenderEvents.FLIP_FRAME.register {
@@ -118,24 +121,24 @@ object ArmorStandFabricClient : ArmorStandFabric(), ArmorStandClient, ClientModI
                 ModelHashManager.putModelHash(payload.uuid, payload.modelHash)
             }
         }
-        KeyBindingHelper.registerKeyBinding(configKeyBinding)
-        KeyBindingHelper.registerKeyBinding(animationKeyBinding)
-        KeyBindingHelper.registerKeyBinding(modelSwitchKeyBinding)
+        KeyMappingHelper.registerKeyMapping(configKeyBinding)
+        KeyMappingHelper.registerKeyMapping(animationKeyBinding)
+        KeyMappingHelper.registerKeyMapping(modelSwitchKeyBinding)
         ClientTickEvents.START_CLIENT_TICK.register { client ->
             if (client.player == null) {
                 return@register
             }
-            if (client.screen != null) {
+            if (client.gui.screen() != null) {
                 return@register
             }
             if (configKeyBinding.isDown) {
-                client.setScreen(ConfigScreen(null))
+                client.gui.setScreen(ConfigScreen(null))
             }
             if (animationKeyBinding.isDown) {
-                client.setScreen(AnimationScreen(null))
+                client.gui.setScreen(AnimationScreen(null))
             }
             if (modelSwitchKeyBinding.isDown) {
-                client.setScreen(ModelSwitchScreen(null))
+                client.gui.setScreen(ModelSwitchScreen(null))
             }
         }
     }
