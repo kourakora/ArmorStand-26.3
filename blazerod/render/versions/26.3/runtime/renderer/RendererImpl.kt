@@ -1,6 +1,6 @@
 package top.fifthlight.blazerod.render.version_1_21_8.runtime.renderer
 
-import com.mojang.blaze3d.textures.GpuTextureView
+import net.minecraft.client.renderer.SubmitNodeCollector
 import top.fifthlight.blazerod.render.api.resource.RenderScene
 import top.fifthlight.blazerod.render.api.resource.RenderTask
 import top.fifthlight.blazerod.render.common.runtime.data.MorphTargetBuffer
@@ -19,8 +19,7 @@ import top.fifthlight.mergetools.api.ActualImpl
 @ActualImpl(Renderer::class)
 abstract class RendererImpl<R : RendererImpl<R, T>, T : Renderer.Type<R, T>> : Renderer<R, T> {
     override fun render(
-        colorFrameBuffer: GpuTextureView,
-        depthFrameBuffer: GpuTextureView?,
+        collector: SubmitNodeCollector,
         task: RenderTask,
         scene: RenderScene,
     ) {
@@ -28,8 +27,7 @@ abstract class RendererImpl<R : RendererImpl<R, T>, T : Renderer.Type<R, T>> : R
         val scene = (scene as RenderSceneImpl)
         for (component in scene.primitiveComponents) {
             render(
-                colorFrameBuffer = colorFrameBuffer,
-                depthFrameBuffer = depthFrameBuffer,
+                collector = collector,
                 scene = scene,
                 primitive = component.primitive,
                 primitiveIndex = component.primitiveIndex,
@@ -47,8 +45,7 @@ abstract class RendererImpl<R : RendererImpl<R, T>, T : Renderer.Type<R, T>> : R
     }
 
     abstract fun render(
-        colorFrameBuffer: GpuTextureView,
-        depthFrameBuffer: GpuTextureView?,
+        collector: SubmitNodeCollector,
         scene: RenderSceneImpl,
         primitive: RenderPrimitive,
         primitiveIndex: Int,
@@ -88,19 +85,18 @@ abstract class TaskMapScheduledRenderer<R, T : Renderer.Type<R, T>> :
 
     override fun schedule(task: RenderTask) = taskMap.addTask(task as RenderTaskImpl)
 
-    override fun executeTasks(colorFrameBuffer: GpuTextureView, depthFrameBuffer: GpuTextureView?) {
+    override fun executeTasks(collector: SubmitNodeCollector) {
         taskMap.executeTasks { scene, tasks ->
             when (tasks.size) {
                 0 -> {}
                 1 -> {
-                    render(colorFrameBuffer, depthFrameBuffer, tasks[0], scene)
+                    render(collector, tasks[0], scene)
                 }
 
                 else -> {
                     for (component in scene.primitiveComponents) {
                         renderInstanced(
-                            colorFrameBuffer = colorFrameBuffer,
-                            depthFrameBuffer = depthFrameBuffer,
+                            collector = collector,
                             tasks = tasks,
                             scene = scene,
                             component = component,
@@ -112,8 +108,7 @@ abstract class TaskMapScheduledRenderer<R, T : Renderer.Type<R, T>> :
     }
 
     abstract fun renderInstanced(
-        colorFrameBuffer: GpuTextureView,
-        depthFrameBuffer: GpuTextureView?,
+        collector: SubmitNodeCollector,
         tasks: List<RenderTaskImpl>,
         scene: RenderSceneImpl,
         component: PrimitiveComponent,

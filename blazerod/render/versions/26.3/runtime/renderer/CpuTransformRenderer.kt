@@ -1,16 +1,17 @@
 package top.fifthlight.blazerod.render.version_1_21_8.runtime.renderer
 
-import com.mojang.blaze3d.buffers.GpuBuffer
-import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.textures.GpuTextureView
-import com.mojang.blaze3d.vertex.VertexFormat
-import com.mojang.blaze3d.vertex.VertexFormatElement
+import com.mojang.blaze3d.vertex.DefaultVertexFormat
+import com.mojang.blaze3d.vertex.PoseStack
+import com.mojang.blaze3d.vertex.VertexConsumer
+import com.mojang.renderpearl.api.pipeline.IndexType
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology
+import com.mojang.renderpearl.api.vertex.VertexFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
-import net.minecraft.client.Minecraft
-import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.SubmitNodeCollector
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.renderer.texture.OverlayTexture
 import org.joml.Matrix4f
 import org.joml.Matrix4fc
@@ -19,28 +20,24 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import top.fifthlight.blazerod.render.common.runtime.data.MorphTargetBuffer
 import top.fifthlight.blazerod.render.common.runtime.data.RenderSkinBuffer
-import top.fifthlight.blazerod.render.common.util.gpushaderpool.GpuShaderDataPool
-import top.fifthlight.blazerod.render.common.util.gpushaderpool.upload
 import top.fifthlight.blazerod.render.common.util.iterator.forEachInt
-import top.fifthlight.blazerod.render.version_1_21_8.extension.setVertexFormatMode
-import top.fifthlight.blazerod.model.toVector4f
+import top.fifthlight.blazerod.model.RgbaColor
 import top.fifthlight.blazerod.model.util.getSByteNormalized
 import top.fifthlight.blazerod.model.util.getUByteNormalized
-import top.fifthlight.blazerod.model.util.toNormalizedSByte
-import top.fifthlight.blazerod.model.util.toNormalizedUByte
 import top.fifthlight.blazerod.render.version_1_21_8.api.render.Renderer
 import top.fifthlight.blazerod.render.version_1_21_8.render.BlazerodVertexFormatElements
-import top.fifthlight.blazerod.render.version_1_21_8.render.setIndexBuffer
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.RenderSceneImpl
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.RenderTaskImpl
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.renderer.util.CpuBufferPool
-import top.fifthlight.blazerod.render.version_1_21_8.runtime.resource.RenderMaterial
 import top.fifthlight.blazerod.render.version_1_21_8.runtime.resource.RenderPrimitive
+import top.fifthlight.blazerod.render.version_1_21_8.runtime.resource.RenderTexture
 import java.lang.Runtime
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.*
 
+// 26.3: draw through the game's own flow. The vertices are computed on the CPU when render() is called,
+// then handed to SubmitNodeCollector.submitCustomGeometry. The game calls the lambda later in the same
+// frame with a VertexConsumer, and the lambda copies the computed vertices into it.
 class CpuTransformRenderer private constructor() :
     RendererImpl<CpuTransformRenderer, CpuTransformRenderer.Type>() {
     companion object Type : Renderer.Type<CpuTransformRenderer, Type>() {
@@ -53,57 +50,57 @@ class CpuTransformRenderer private constructor() :
 
         @JvmStatic
         override fun create() = CpuTransformRenderer()
+
+        // Layout of one computed vertex in the CPU pool (our own layout, not a GPU vertex format):
+        // position (3 floats, already multiplied by the model matrix), color (packed ARGB int),
+        // texture coordinate (2 floats), normal (3 floats, already multiplied by the normal matrix).
+        private const val OUT_POSITION = 0
+        private const val OUT_COLOR = 12
+        private const val OUT_TEXTURE = 16
+        private const val OUT_NORMAL = 24
+        private const val OUT_STRIDE = 36
+
+        private const val MODEL_LINE_WIDTH = 1f
+
+        private fun Float.toColorByte() = (coerceIn(0f, 1f) * 255f + 0.5f).toInt()
+        private fun packArgb(r: Float, g: Float, b: Float, a: Float) =
+            (a.toColorByte() shl 24) or (r.toColorByte() shl 16) or (g.toColorByte() shl 8) or b.toColorByte()
     }
 
     override val type: Type
         get() = Type
 
-    private val dataPool = GpuShaderDataPool.create(
-        usage = GpuBuffer.USAGE_VERTEX,
-        extraUsage = 0,
-        alignment = 0,
-        supportSlicing = false,
-    )
     private val cpuPool = CpuBufferPool()
+    private val textureIds = RenderTextureIds()
 
-    private fun VertexFormat.getOffsetOrNull(element: VertexFormatElement) = if (contains(element)) {
-        getOffset(element)
-    } else {
-        null
-    }
+    // 26.3: elements are (name, offset, GpuFormat). Find them by name.
+    private fun VertexFormat.getOffsetOrNull(name: String): Int? = getElement(name)?.offset()
 
     private fun transformVertex(
         sourceVertexFormat: VertexFormat,
         sourceVertices: Int,
         sourceVertexBuffer: ByteBuffer,
-        lightU: Short,
-        lightV: Short,
         skinBuffer: RenderSkinBuffer?,
         targetBuffer: MorphTargetBuffer?,
         morphTargetData: RenderPrimitive.Targets?,
+        modelMatrix: Matrix4fc,
         modelNormalMatrix: Matrix4fc,
+        baseColor: RgbaColor,
     ): ByteBuffer {
-        val targetVertexFormat = RenderPipelines.ENTITY_TRANSLUCENT.vertexFormat
-        val targetPositionOffset = targetVertexFormat.getOffset(VertexFormatElement.POSITION)
-        val targetColorOffset = targetVertexFormat.getOffset(VertexFormatElement.COLOR)
-        val targetTextureOffset = targetVertexFormat.getOffset(VertexFormatElement.UV0)
-        val targetOverlayOffset = targetVertexFormat.getOffset(VertexFormatElement.UV1)
-        val targetLightOffset = targetVertexFormat.getOffset(VertexFormatElement.UV2)
-        val targetNormalOffset = targetVertexFormat.getOffset(VertexFormatElement.NORMAL)
-
-        val sourcePositionOffset = sourceVertexFormat.getOffsetOrNull(VertexFormatElement.POSITION)
-        val sourceColorOffset = sourceVertexFormat.getOffsetOrNull(VertexFormatElement.COLOR)
-        val sourceTextureOffset = sourceVertexFormat.getOffsetOrNull(VertexFormatElement.UV0)
-        val sourceNormalOffset = sourceVertexFormat.getOffsetOrNull(VertexFormatElement.NORMAL)
-        val sourceJointOffset = sourceVertexFormat.getOffsetOrNull(BlazerodVertexFormatElements.JOINT)
-        val sourceWeightOffset = sourceVertexFormat.getOffsetOrNull(BlazerodVertexFormatElements.WEIGHT)
+        val sourcePositionOffset = sourceVertexFormat.getOffsetOrNull(DefaultVertexFormat.POSITION_SEMANTIC_NAME)
+        val sourceColorOffset = sourceVertexFormat.getOffsetOrNull(DefaultVertexFormat.COLOR_SEMANTIC_NAME)
+        val sourceTextureOffset = sourceVertexFormat.getOffsetOrNull(DefaultVertexFormat.UV0_SEMANTIC_NAME)
+        val sourceNormalOffset = sourceVertexFormat.getOffsetOrNull(DefaultVertexFormat.NORMAL_SEMANTIC_NAME)
+        val sourceJointOffset = sourceVertexFormat.getOffsetOrNull(BlazerodVertexFormatElements.JOINT_SEMANTIC_NAME)
+        val sourceWeightOffset = sourceVertexFormat.getOffsetOrNull(BlazerodVertexFormatElements.WEIGHT_SEMANTIC_NAME)
+        val sourceVertexSize = sourceVertexFormat.vertexSize
 
         val positionTarget = targetBuffer?.positionChannel
         val colorTarget = targetBuffer?.colorChannel
         val texCoordTarget = targetBuffer?.texCoordChannel
 
         val transformedBuffer = cpuPool
-            .allocate(sourceVertices * targetVertexFormat.vertexSize)
+            .allocate(sourceVertices * OUT_STRIDE)
             .order(ByteOrder.nativeOrder())
 
         val processorCount = Runtime.getRuntime().availableProcessors()
@@ -124,15 +121,15 @@ class CpuTransformRenderer private constructor() :
                         (jobIndex + 1) * taskSize
                     }
                     val positionVector = Vector3f()
-                    val normalVector = Vector3f(0f, 1f, 0f)
+                    val normalVector = Vector3f()
                     val jointPosition = Vector3f()
                     val skinnedPosition = Vector3f()
                     val skinMatrix = Matrix4f()
                     val colorVector = Vector4f()
                     val texCoordVector = Vector2f()
                     for (vertexIndex in startVertex until endVertex) {
-                        val sourceOffset = vertexIndex * sourceVertexFormat.vertexSize
-                        val targetOffset = vertexIndex * targetVertexFormat.vertexSize
+                        val sourceOffset = vertexIndex * sourceVertexSize
+                        val targetOffset = vertexIndex * OUT_STRIDE
                         if (sourcePositionOffset != null) {
                             positionVector.set(sourceOffset + sourcePositionOffset, sourceVertexBuffer)
                             if (positionTarget != null && morphTargetData != null) {
@@ -168,16 +165,22 @@ class CpuTransformRenderer private constructor() :
                                 }
                                 positionVector.set(skinnedPosition)
                             }
-                            positionVector.get(targetOffset + targetPositionOffset, transformedBuffer)
+                        } else {
+                            positionVector.set(0f)
                         }
+                        // 1.21.8 multiplied the model matrix on the GPU (DynamicTransforms). The game's
+                        // RenderType only adds the view, so multiply the model matrix here.
+                        modelMatrix.transformPosition(positionVector)
+                        positionVector.get(targetOffset + OUT_POSITION, transformedBuffer)
+
                         if (sourceColorOffset != null) {
+                            colorVector.set(
+                                sourceVertexBuffer.getUByteNormalized(sourceOffset + sourceColorOffset + 0),
+                                sourceVertexBuffer.getUByteNormalized(sourceOffset + sourceColorOffset + 1),
+                                sourceVertexBuffer.getUByteNormalized(sourceOffset + sourceColorOffset + 2),
+                                sourceVertexBuffer.getUByteNormalized(sourceOffset + sourceColorOffset + 3),
+                            )
                             if (colorTarget != null && morphTargetData != null) {
-                                colorVector.set(
-                                    sourceVertexBuffer.getUByteNormalized(sourceOffset + sourceColorOffset + 0),
-                                    sourceVertexBuffer.getUByteNormalized(sourceOffset + sourceColorOffset + 1),
-                                    sourceVertexBuffer.getUByteNormalized(sourceOffset + sourceColorOffset + 2),
-                                    sourceVertexBuffer.getUByteNormalized(sourceOffset + sourceColorOffset + 3),
-                                )
                                 colorTarget.keySet().forEachInt { index ->
                                     val weight = colorTarget[index]
                                     val data = morphTargetData.color.cpuBuffer!!
@@ -189,34 +192,27 @@ class CpuTransformRenderer private constructor() :
                                         data.getFloat(baseOffset + 12) * weight,
                                     )
                                 }
-                                transformedBuffer.put(
-                                    targetOffset + targetColorOffset + 0,
-                                    colorVector.x().toNormalizedUByte()
-                                )
-                                transformedBuffer.put(
-                                    targetOffset + targetColorOffset + 1,
-                                    colorVector.y().toNormalizedUByte()
-                                )
-                                transformedBuffer.put(
-                                    targetOffset + targetColorOffset + 2,
-                                    colorVector.z().toNormalizedUByte()
-                                )
-                                transformedBuffer.put(
-                                    targetOffset + targetColorOffset + 3,
-                                    colorVector.w().toNormalizedUByte()
-                                )
-                            } else {
-                                // 4 bytes
-                                val colorBytes = sourceVertexBuffer.getInt(sourceOffset + sourceColorOffset)
-                                transformedBuffer.putInt(targetOffset + targetColorOffset, colorBytes)
                             }
+                        } else {
+                            colorVector.set(1f, 1f, 1f, 1f)
                         }
+                        // 1.21.8 multiplied the base color on the GPU (ColorModulator). Do it here.
+                        transformedBuffer.putInt(
+                            targetOffset + OUT_COLOR,
+                            packArgb(
+                                colorVector.x * baseColor.r,
+                                colorVector.y * baseColor.g,
+                                colorVector.z * baseColor.b,
+                                colorVector.w * baseColor.a,
+                            )
+                        )
+
                         if (sourceTextureOffset != null) {
+                            texCoordVector.set(
+                                sourceVertexBuffer.getFloat(sourceOffset + sourceTextureOffset + 0),
+                                sourceVertexBuffer.getFloat(sourceOffset + sourceTextureOffset + 4),
+                            )
                             if (texCoordTarget != null && morphTargetData != null) {
-                                texCoordVector.set(
-                                    sourceVertexBuffer.getFloat(sourceOffset + sourceTextureOffset + 0),
-                                    sourceVertexBuffer.getFloat(sourceOffset + sourceTextureOffset + 4),
-                                )
                                 texCoordTarget.keySet().forEachInt { index ->
                                     val weight = texCoordTarget[index]
                                     val data = morphTargetData.texCoord.cpuBuffer!!
@@ -226,24 +222,13 @@ class CpuTransformRenderer private constructor() :
                                         data.getFloat(baseOffset + 4) * weight,
                                     )
                                 }
-                                transformedBuffer.putFloat(targetOffset + targetTextureOffset + 0, texCoordVector.x())
-                                transformedBuffer.putFloat(targetOffset + targetTextureOffset + 4, texCoordVector.y())
-                            } else {
-                                // 8 bytes
-                                val textureBytes = sourceVertexBuffer.getLong(sourceOffset + sourceTextureOffset)
-                                transformedBuffer.putLong(targetOffset + targetTextureOffset, textureBytes)
                             }
+                        } else {
+                            texCoordVector.set(0f, 0f)
                         }
-                        transformedBuffer.putShort(
-                            targetOffset + targetOverlayOffset + 0,
-                            (OverlayTexture.NO_OVERLAY and 0xFFFF).toShort()
-                        )
-                        transformedBuffer.putShort(
-                            targetOffset + targetOverlayOffset + 2,
-                            ((OverlayTexture.NO_OVERLAY shr 16) and 0xFFFF).toShort()
-                        )
-                        transformedBuffer.putShort(targetOffset + targetLightOffset + 0, lightU)
-                        transformedBuffer.putShort(targetOffset + targetLightOffset + 2, lightV)
+                        transformedBuffer.putFloat(targetOffset + OUT_TEXTURE + 0, texCoordVector.x)
+                        transformedBuffer.putFloat(targetOffset + OUT_TEXTURE + 4, texCoordVector.y)
+
                         if (sourceNormalOffset != null) {
                             normalVector.set(
                                 sourceVertexBuffer.getSByteNormalized(sourceOffset + sourceNormalOffset + 0),
@@ -251,19 +236,11 @@ class CpuTransformRenderer private constructor() :
                                 sourceVertexBuffer.getSByteNormalized(sourceOffset + sourceNormalOffset + 2),
                             ).normalize()
                             modelNormalMatrix.transformDirection(normalVector).normalize()
+                        } else {
+                            // Same as 1.21.8: no normal in the model -> straight up, not transformed
+                            normalVector.set(0f, 1f, 0f)
                         }
-                        transformedBuffer.put(
-                            targetOffset + targetNormalOffset + 0,
-                            normalVector.x.toNormalizedSByte(),
-                        )
-                        transformedBuffer.put(
-                            targetOffset + targetNormalOffset + 1,
-                            normalVector.y.toNormalizedSByte(),
-                        )
-                        transformedBuffer.put(
-                            targetOffset + targetNormalOffset + 2,
-                            normalVector.z.toNormalizedSByte(),
-                        )
+                        normalVector.get(targetOffset + OUT_NORMAL, transformedBuffer)
                     }
                 }
             }
@@ -273,12 +250,75 @@ class CpuTransformRenderer private constructor() :
         return transformedBuffer
     }
 
+    // Reads the model's indices from the CPU copy (VertexConsumer has no index buffer).
+    private class IndexReader(
+        private val buffer: ByteBuffer?,
+        private val type: IndexType?,
+        val count: Int,
+    ) {
+        fun get(i: Int): Int = when {
+            buffer == null -> i
+            type == IndexType.SHORT -> buffer.getShort(i * 2).toUShort().toInt()
+            else -> buffer.getInt(i * 4)
+        }
+    }
+
+    private fun VertexConsumer.putComputedVertex(buffer: ByteBuffer, vertex: Int, light: Int) {
+        val base = vertex * OUT_STRIDE
+        addVertex(
+            buffer.getFloat(base + OUT_POSITION + 0),
+            buffer.getFloat(base + OUT_POSITION + 4),
+            buffer.getFloat(base + OUT_POSITION + 8),
+            buffer.getInt(base + OUT_COLOR),
+            buffer.getFloat(base + OUT_TEXTURE + 0),
+            buffer.getFloat(base + OUT_TEXTURE + 4),
+            OverlayTexture.NO_OVERLAY,
+            light,
+            buffer.getFloat(base + OUT_NORMAL + 0),
+            buffer.getFloat(base + OUT_NORMAL + 4),
+            buffer.getFloat(base + OUT_NORMAL + 8),
+        )
+    }
+
+    // entityTranslucent draws QUADS: write each triangle as a quad whose 4th point is the 3rd point again.
+    private fun VertexConsumer.putTriangle(buffer: ByteBuffer, vertices: Int, light: Int, a: Int, b: Int, c: Int) {
+        if (a !in 0 until vertices || b !in 0 until vertices || c !in 0 until vertices) {
+            return
+        }
+        putComputedVertex(buffer, a, light)
+        putComputedVertex(buffer, b, light)
+        putComputedVertex(buffer, c, light)
+        putComputedVertex(buffer, c, light)
+    }
+
+    // RenderTypes.lines(): 2 points per line, with the line direction as the normal.
+    private fun VertexConsumer.putLine(buffer: ByteBuffer, vertices: Int, a: Int, b: Int, direction: Vector3f) {
+        if (a !in 0 until vertices || b !in 0 until vertices) {
+            return
+        }
+        val baseA = a * OUT_STRIDE
+        val baseB = b * OUT_STRIDE
+        val ax = buffer.getFloat(baseA + OUT_POSITION + 0)
+        val ay = buffer.getFloat(baseA + OUT_POSITION + 4)
+        val az = buffer.getFloat(baseA + OUT_POSITION + 8)
+        val bx = buffer.getFloat(baseB + OUT_POSITION + 0)
+        val by = buffer.getFloat(baseB + OUT_POSITION + 4)
+        val bz = buffer.getFloat(baseB + OUT_POSITION + 8)
+        direction.set(bx - ax, by - ay, bz - az)
+        if (direction.lengthSquared() < 1E-12f) {
+            return
+        }
+        direction.normalize()
+        addVertex(ax, ay, az).setColor(buffer.getInt(baseA + OUT_COLOR))
+            .setNormal(direction.x, direction.y, direction.z).setLineWidth(MODEL_LINE_WIDTH)
+        addVertex(bx, by, bz).setColor(buffer.getInt(baseB + OUT_COLOR))
+            .setNormal(direction.x, direction.y, direction.z).setLineWidth(MODEL_LINE_WIDTH)
+    }
+
     private val modelMatrix = Matrix4f()
     private val modelNormalMatrix = Matrix4f()
-    private val baseColor = Vector4f()
     override fun render(
-        colorFrameBuffer: GpuTextureView,
-        depthFrameBuffer: GpuTextureView?,
+        collector: SubmitNodeCollector,
         scene: RenderSceneImpl,
         primitive: RenderPrimitive,
         primitiveIndex: Int,
@@ -290,79 +330,115 @@ class CpuTransformRenderer private constructor() :
             return
         }
         val material = primitive.material
+        val topology = primitive.vertexFormatMode
+        when (topology) {
+            PrimitiveTopology.TRIANGLES, PrimitiveTopology.TRIANGLE_STRIP, PrimitiveTopology.TRIANGLE_FAN,
+            PrimitiveTopology.LINES, PrimitiveTopology.DEBUG_LINE_STRIP -> {}
 
+            // POINTS and LINE_LOOP are not loaded (ModelPreprocessor), QUADS and DEBUG_LINES are not made by the loader
+            else -> return
+        }
+
+        val indexBuffer = primitive.indexBuffer
+        val indexReader = if (indexBuffer != null) {
+            val cpuIndices = indexBuffer.cpuBuffer ?: return
+            IndexReader(cpuIndices.duplicate().order(ByteOrder.nativeOrder()), indexBuffer.type, indexBuffer.length)
+        } else {
+            IndexReader(null, null, primitive.vertices)
+        }
+
+        // Compute the matrices now: the game calls the lambdas below later.
         task.localMatricesBuffer.content.getPositionMatrix(primitiveIndex, modelMatrix)
         modelMatrix.mulLocal(task.modelMatrix)
         modelMatrix.normal(modelNormalMatrix)
-        modelMatrix.mulLocal(RenderSystem.getModelViewStack())
 
-        val convertedBuffer = transformVertex(
+        // Lives in cpuPool until rotate(), which runs after the frame is drawn.
+        val computed = transformVertex(
             sourceVertexFormat = material.vertexFormat,
             sourceVertices = primitive.vertices,
             sourceVertexBuffer = primitive.cpuVertexBuffer!!,
-            lightU = (task.light and 0xFFFF).toShort(),
-            lightV = ((task.light shr 16) and 0xFFFF).toShort(),
             skinBuffer = skinBuffer,
             targetBuffer = targetBuffer,
             morphTargetData = primitive.targets,
+            modelMatrix = modelMatrix,
             modelNormalMatrix = modelNormalMatrix,
+            baseColor = material.baseColor,
         )
+        val vertices = primitive.vertices
+        val light = task.light
+        val count = indexReader.count
 
-        val device = RenderSystem.getDevice()
-        val commandEncoder = device.createCommandEncoder()
-
-        val dynamicUniforms = RenderSystem.getDynamicUniforms().writeTransform(
-            modelMatrix,
-            material.baseColor.toVector4f(baseColor),
-            RenderSystem.getModelOffset(),
-            RenderSystem.getTextureMatrix(),
-            RenderSystem.getShaderLineWidth()
-        )
-
-        val vertexBuffer = dataPool.upload(convertedBuffer)
-
-        commandEncoder.createRenderPass(
-            { "BlazeRod render pass" },
-            colorFrameBuffer,
-            OptionalInt.empty(),
-            depthFrameBuffer,
-            OptionalDouble.empty()
-        ).use {
-            with(it) {
-                setPipeline(RenderPipelines.ENTITY_TRANSLUCENT)
-                RenderSystem.bindDefaultUniforms(this)
-                setUniform("DynamicTransforms", dynamicUniforms)
-                bindSampler("Sampler2", Minecraft.getInstance().gameRenderer.lightTexture().textureView)
-                bindSampler("Sampler1", Minecraft.getInstance().gameRenderer.overlayTexture().texture.textureView)
-                when (material) {
-                    is RenderMaterial.Pbr -> {}
-                    is RenderMaterial.Unlit -> {
-                        bindSampler("Sampler0", material.baseColorTexture.view)
-                    }
-
-                    is RenderMaterial.Vanilla -> {
-                        bindSampler("Sampler0", material.baseColorTexture.view)
+        when (topology) {
+            PrimitiveTopology.LINES, PrimitiveTopology.DEBUG_LINE_STRIP -> {
+                collector.submitCustomGeometry(PoseStack(), RenderTypes.lines()) { _, consumer ->
+                    val direction = Vector3f()
+                    if (topology == PrimitiveTopology.LINES) {
+                        var i = 0
+                        while (i + 1 < count) {
+                            consumer.putLine(computed, vertices, indexReader.get(i), indexReader.get(i + 1), direction)
+                            i += 2
+                        }
+                    } else {
+                        for (i in 0 until count - 1) {
+                            consumer.putLine(computed, vertices, indexReader.get(i), indexReader.get(i + 1), direction)
+                        }
                     }
                 }
+            }
 
-                setVertexFormatMode(primitive.vertexFormatMode)
-                setVertexBuffer(0, vertexBuffer.buffer())
-                primitive.indexBuffer?.let { indices ->
-                    setIndexBuffer(indices)
-                    drawIndexed(0, 0, indices.length, 1)
-                } ?: run {
-                    draw(0, primitive.vertices)
+            else -> {
+                val texture = material.baseColorTexture ?: RenderTexture.WHITE_RGBA_TEXTURE
+                val renderType = RenderTypes.entityTranslucent(textureIds.get(texture))
+                collector.submitCustomGeometry(PoseStack(), renderType) { _, consumer ->
+                    when (topology) {
+                        PrimitiveTopology.TRIANGLES -> {
+                            var i = 0
+                            while (i + 2 < count) {
+                                consumer.putTriangle(
+                                    computed, vertices, light,
+                                    indexReader.get(i), indexReader.get(i + 1), indexReader.get(i + 2),
+                                )
+                                i += 3
+                            }
+                        }
+
+                        PrimitiveTopology.TRIANGLE_STRIP -> {
+                            for (i in 0 until count - 2) {
+                                val a = indexReader.get(i)
+                                val b = indexReader.get(i + 1)
+                                val c = indexReader.get(i + 2)
+                                if (i % 2 == 0) {
+                                    consumer.putTriangle(computed, vertices, light, a, b, c)
+                                } else {
+                                    consumer.putTriangle(computed, vertices, light, b, a, c)
+                                }
+                            }
+                        }
+
+                        PrimitiveTopology.TRIANGLE_FAN -> {
+                            // The loop does not run when there are less than 3 points
+                            for (i in 1 until count - 1) {
+                                consumer.putTriangle(
+                                    computed, vertices, light,
+                                    indexReader.get(0), indexReader.get(i), indexReader.get(i + 1),
+                                )
+                            }
+                        }
+
+                        else -> {}
+                    }
                 }
             }
         }
     }
 
     override fun rotate() {
-        dataPool.rotate()
         cpuPool.rotate()
+        textureIds.releaseUnused()
     }
 
     override fun close() {
-        dataPool.close()
+        textureIds.releaseAll()
+        cpuPool.close()
     }
 }

@@ -78,6 +78,10 @@ object ModelResourceLoader {
             }
         }
         val indexBuffers = info.indexBuffers.mapAll(scope, gpuDispatcher) { indexData ->
+            // 26.3: the CPU path needs the indices on the CPU too (see GpuIndexBuffer.cpuBuffer).
+            // Copy them, so we don't keep the whole model file buffer alive.
+            val cpuIndices = ByteBuffer.allocateDirect(indexData.buffer.remaining()).order(ByteOrder.nativeOrder())
+            cpuIndices.put(indexData.buffer.duplicate()).flip()
             val device = RenderSystem.getDevice()
             val buffer = RefCountedGpuBuffer(
                 device.createBuffer(
@@ -90,6 +94,7 @@ object ModelResourceLoader {
                 type = indexData.type,
                 length = indexData.length,
                 buffer = buffer,
+                cpuBuffer = cpuIndices,
             )
         }
         val vertexBuffers = info.vertexBuffers.mapAll(scope, gpuDispatcher) {

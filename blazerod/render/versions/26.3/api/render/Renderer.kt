@@ -1,6 +1,6 @@
 package top.fifthlight.blazerod.render.version_1_21_8.api.render
 
-import com.mojang.renderpearl.api.textures.GpuTextureView
+import net.minecraft.client.renderer.SubmitNodeCollector
 import top.fifthlight.blazerod.render.api.resource.RenderScene
 import top.fifthlight.blazerod.render.api.resource.RenderTask
 import top.fifthlight.mergetools.api.ExpectFactory
@@ -15,9 +15,9 @@ interface Renderer<R : Renderer<R, T>, T : Renderer.Type<R, T>> : AutoCloseable 
 
     val type: T
 
+    // 26.3: hand the model to the game's flow (submitCustomGeometry) instead of drawing into frame buffers
     fun render(
-        colorFrameBuffer: GpuTextureView,
-        depthFrameBuffer: GpuTextureView?,
+        collector: SubmitNodeCollector,
         task: RenderTask,
         scene: RenderScene,
     )
@@ -47,7 +47,6 @@ interface ScheduledRenderer<R : ScheduledRenderer<R, T>, T : Renderer.Type<R, T>
     fun schedule(task: RenderTask)
 
     fun executeTasks(
-        colorFrameBuffer: GpuTextureView,
-        depthFrameBuffer: GpuTextureView?,
+        collector: SubmitNodeCollector,
     )
 }
