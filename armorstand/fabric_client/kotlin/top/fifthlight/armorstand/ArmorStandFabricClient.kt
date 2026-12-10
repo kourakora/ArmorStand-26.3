@@ -82,6 +82,12 @@ object ArmorStandFabricClient : ArmorStandFabric(), ArmorStandClient, ClientModI
             PlayerRenderer.endFrame()
         }
         RenderEvents.FLIP_FRAME.register {
+            // 26.3: the game already draws frames (the loading screen) inside the Minecraft constructor,
+            // before CLIENT_STARTED sets up scope. RendererManager needs scope when it is first used,
+            // and there is no renderer to rotate yet, so skip until the client has started.
+            if (!::scope.isInitialized) {
+                return@register
+            }
             RendererManager.rotate()
         }
 
