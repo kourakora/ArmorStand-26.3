@@ -1,12 +1,12 @@
 package top.fifthlight.armorstand.ui.screen
 
 import net.minecraft.client.gui.components.Button
-import net.minecraft.client.gui.components.StringWidget
 import net.minecraft.client.gui.layouts.LayoutSettings
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import top.fifthlight.armorstand.ui.component.BorderLayout
+import top.fifthlight.armorstand.ui.component.CenteredStringWidget
 import top.fifthlight.armorstand.ui.component.LinearLayout
 
 class DebugScreen(parent: Screen? = null) : BaseArmorStandScreen<DebugScreen>(
@@ -14,15 +14,15 @@ class DebugScreen(parent: Screen? = null) : BaseArmorStandScreen<DebugScreen>(
     parent = parent
 ) {
     private val topBar by lazy {
-        StringWidget(width, 32, title, currentMinecraft.font)
+        CenteredStringWidget(width, 32, title, currentMinecraft.font)
     }
     private val closeButton = Button.builder(CommonComponents.GUI_BACK) { onClose() }.build()
     private val debugTip by lazy {
-        StringWidget(Component.translatable("armorstand.debug_screen.tip"), currentMinecraft.font)
+        CenteredStringWidget(Component.translatable("armorstand.debug_screen.tip"), currentMinecraft.font)
     }
     private val buttons = listOf(
         Button.builder(Component.translatable("armorstand.debug_screen.database")) {
-            currentMinecraft.setScreen(DatabaseScreen(this@DebugScreen))
+            currentMinecraft.gui.setScreen(DatabaseScreen(this@DebugScreen))
         }.build()
     )
 

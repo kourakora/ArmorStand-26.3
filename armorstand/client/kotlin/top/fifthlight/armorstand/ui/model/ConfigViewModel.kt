@@ -3,7 +3,7 @@ package top.fifthlight.armorstand.ui.model
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import net.minecraft.Util
+import com.mojang.blaze3d.Blaze3D
 import net.minecraft.client.Minecraft
 import top.fifthlight.armorstand.config.ConfigHolder
 import top.fifthlight.armorstand.manage.ModelManager
@@ -212,6 +212,6 @@ class ConfigViewModel(scope: CoroutineScope) : ViewModel(scope) {
     }
 
     fun openModelDir() {
-        Util.getPlatform().openPath(ModelManagerHolder.modelDir)
+        Blaze3D.openPath(ModelManagerHolder.modelDir)
     }
 }

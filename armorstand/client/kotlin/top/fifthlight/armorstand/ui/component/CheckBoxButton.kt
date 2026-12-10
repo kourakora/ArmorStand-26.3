@@ -1,9 +1,10 @@
 package top.fifthlight.armorstand.ui.component
 
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Checkbox
 import net.minecraft.client.gui.narration.NarratedElementType
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
@@ -16,8 +17,8 @@ class CheckBoxButton(
         private const val SIZE = 17
     }
 
-    override fun renderWidget(
-        context: GuiGraphics,
+    override fun extractWidgetRenderState(
+        context: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,
@@ -46,7 +47,7 @@ class CheckBoxButton(
         )
     }
 
-    override fun onClick(mouseX: Double, mouseY: Double) = onClicked()
+    override fun onClick(event: MouseButtonEvent, doubleClick: Boolean) = onClicked()
 
     override fun updateWidgetNarration(builder: NarrationElementOutput) {
         builder.add(NarratedElementType.TITLE, message)

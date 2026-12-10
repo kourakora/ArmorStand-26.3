@@ -1,6 +1,6 @@
 package top.fifthlight.armorstand.ui.component
 
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Renderable
 import net.minecraft.client.gui.layouts.AbstractLayout
@@ -36,6 +36,12 @@ class BorderLayout(
     private var firstElement: Element<*>? = null
     private var secondElement: Element<*>? = null
     private var centerElement: Element<*>? = null
+
+    override fun removeChildren() {
+        firstElement = null
+        secondElement = null
+        centerElement = null
+    }
 
     override fun visitChildren(consumer: Consumer<LayoutElement>) {
         firstElement?.let { consumer.accept(it.child) }
@@ -166,8 +172,8 @@ class BorderLayout(
         super.arrangeElements()
     }
 
-    override fun render(
-        context: GuiGraphics,
+    override fun extractRenderState(
+        context: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,

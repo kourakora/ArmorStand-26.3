@@ -5,9 +5,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import net.minecraft.ChatFormatting
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
-import net.minecraft.client.gui.components.StringWidget
 import net.minecraft.client.gui.layouts.LayoutSettings
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
@@ -247,7 +246,7 @@ class AnimationScreen(parent: Screen? = null) : ArmorStandScreen<AnimationScreen
             direction = BorderLayout.Direction.VERTICAL,
         ).apply {
             setFirstElement(
-                widget = StringWidget(
+                widget = CenteredStringWidget(
                     animationPanelWidth - 16,
                     font.lineHeight,
                     Component.translatable("armorstand.animation.title").withStyle(ChatFormatting.BOLD)
@@ -267,6 +266,8 @@ class AnimationScreen(parent: Screen? = null) : ArmorStandScreen<AnimationScreen
             )
         }
         animationPanel.arrangeElements()
+        // 26.3: moving or resizing the list does not move its rows. Line them up with the new place.
+        animationList.refreshScrollAmount()
         addRenderableOnly(animationPanel)
         animationPanel.visitWidgets { addRenderableWidget(it) }
 
@@ -279,7 +280,7 @@ class AnimationScreen(parent: Screen? = null) : ArmorStandScreen<AnimationScreen
             direction = BorderLayout.Direction.VERTICAL,
         ).apply {
             setFirstElement(
-                widget = StringWidget(
+                widget = CenteredStringWidget(
                     ikPanelWidth - 16,
                     font.lineHeight,
                     Component.translatable("armorstand.animation.ik_title").withStyle(ChatFormatting.BOLD)
@@ -295,6 +296,7 @@ class AnimationScreen(parent: Screen? = null) : ArmorStandScreen<AnimationScreen
             )
         }
         ikPanel.arrangeElements()
+        ikList.refreshScrollAmount()
         addRenderableOnly(ikPanel)
         ikPanel.visitWidgets { addRenderableWidget(it) }
     }
@@ -304,6 +306,6 @@ class AnimationScreen(parent: Screen? = null) : ArmorStandScreen<AnimationScreen
     }
 
     override fun isPauseScreen() = false
-    override fun renderBlurredBackground(context: GuiGraphics) {}
-    override fun renderMenuBackground(context: GuiGraphics) {}
+    override fun extractBlurredBackground(context: GuiGraphicsExtractor) {}
+    override fun extractMenuBackground(context: GuiGraphicsExtractor) {}
 }

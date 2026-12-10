@@ -8,12 +8,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
-import net.minecraft.util.CommonColors
+import net.minecraft.resources.Identifier
 import top.fifthlight.armorstand.config.ConfigHolder
 import top.fifthlight.armorstand.manage.model.ModelItem
 import top.fifthlight.armorstand.util.BlockableEventLoopDispatcher
@@ -38,10 +38,10 @@ class ModelButton(
     DEFAULT_NARRATION,
 ), AutoCloseable {
     companion object {
-        private val STAR_ICON: ResourceLocation = ResourceLocation.fromNamespaceAndPath("armorstand", "star")
-        private val STAR_EMPTY_ICON: ResourceLocation = ResourceLocation.fromNamespaceAndPath("armorstand", "star_empty")
-        private val STAR_HOVERED_ICON: ResourceLocation = ResourceLocation.fromNamespaceAndPath("armorstand", "star_hovered")
-        private val STAR_EMPTY_HOVERED_ICON: ResourceLocation = ResourceLocation.fromNamespaceAndPath("armorstand", "star_empty_hovered")
+        private val STAR_ICON: Identifier = Identifier.fromNamespaceAndPath("armorstand", "star")
+        private val STAR_EMPTY_ICON: Identifier = Identifier.fromNamespaceAndPath("armorstand", "star_empty")
+        private val STAR_HOVERED_ICON: Identifier = Identifier.fromNamespaceAndPath("armorstand", "star_hovered")
+        private val STAR_EMPTY_HOVERED_ICON: Identifier = Identifier.fromNamespaceAndPath("armorstand", "star_empty_hovered")
         private const val STAR_ICON_SIZE = 9
         private const val STAR_ICON_PADDING = 4
     }
@@ -66,18 +66,18 @@ class ModelButton(
     private val favoriteButtonYRange
         get() = y + STAR_ICON_PADDING until y + STAR_ICON_SIZE + STAR_ICON_PADDING
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
-        val clickedFavoriteButton = mouseX.toInt() in favoriteButtonXRange && mouseY.toInt() in favoriteButtonYRange
-        if (active && visible && isValidClickButton(button) && clickedFavoriteButton) {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        val clickedFavoriteButton = event.x().toInt() in favoriteButtonXRange && event.y().toInt() in favoriteButtonYRange
+        if (active && visible && isValidClickButton(event.buttonInfo()) && clickedFavoriteButton) {
             playDownSound(Minecraft.getInstance().soundManager)
             onFavoriteAction.invoke(modelItem)
             return true
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
-    override fun renderWidget(
-        graphics: GuiGraphics,
+    override fun extractContents(
+        graphics: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,
@@ -93,7 +93,7 @@ class ModelButton(
             )
         }
         if (active && isHovered) {
-            graphics.renderOutline(
+            graphics.outline(
                 x,
                 y,
                 width,
@@ -101,7 +101,7 @@ class ModelButton(
                 0x99000000u.toInt(),
             )
         } else if (isHovered) {
-            graphics.renderOutline(
+            graphics.outline(
                 x,
                 y,
                 width,
@@ -148,17 +148,14 @@ class ModelButton(
         val imageHeight = imageBottom - top
         modelIcon.setPosition(left, top)
         modelIcon.setDimensions(imageWidth, imageHeight)
-        modelIcon.render(graphics, mouseX, mouseY, deltaTicks)
+        modelIcon.extractRenderState(graphics, mouseX, mouseY, deltaTicks)
 
-        renderScrollingString(
-            graphics,
-            font,
+        graphics.textRenderer().acceptScrollingWithDefaultCenter(
             message,
             left,
-            bottom - font.lineHeight,
             right,
+            bottom - font.lineHeight,
             bottom,
-            CommonColors.WHITE,
         )
     }
 

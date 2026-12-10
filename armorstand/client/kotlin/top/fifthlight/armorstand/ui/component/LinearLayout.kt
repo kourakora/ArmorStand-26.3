@@ -1,6 +1,6 @@
 package top.fifthlight.armorstand.ui.component
 
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Renderable
 import net.minecraft.client.gui.layouts.AbstractLayout
@@ -172,12 +172,16 @@ class LinearLayout(
         super.arrangeElements()
     }
 
+    override fun removeChildren() {
+        elements.clear()
+    }
+
     override fun visitChildren(consumer: Consumer<LayoutElement>) {
         elements.forEach { consumer.accept(it.child) }
     }
 
-    override fun render(
-        graphics: GuiGraphics,
+    override fun extractRenderState(
+        graphics: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,

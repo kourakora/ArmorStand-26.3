@@ -53,7 +53,7 @@ private class RangedSliderWidgetImpl(
 
     private fun updateProgressValue() {
         val progressValue = (realValue - min) / (max - min)
-        setValue(progressValue.coerceIn(0.0, 1.0))
+        setValueFromCode(progressValue.coerceIn(0.0, 1.0))
     }
 
     override fun updateValue(value: Double) {
@@ -76,7 +76,9 @@ private class RangedSliderWidgetImpl(
 
     fun updateText() = updateMessage()
 
-    fun setValue(value: Double) {
+    // 26.3: AbstractSliderButton now has its own protected setValue (used when the user drags or presses keys,
+    // and it reports the change as user-triggered). This one is for changes from code, so it has its own name.
+    private fun setValueFromCode(value: Double) {
         val prevValue = this.value
         this.value = Mth.clamp(value, 0.0, 1.0)
         if (prevValue != this.value) {

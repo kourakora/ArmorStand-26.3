@@ -1,6 +1,6 @@
 package top.fifthlight.armorstand.manage.model
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import top.fifthlight.armorstand.util.ModelHash
 import java.nio.file.Path
 import kotlin.io.path.extension
@@ -15,40 +15,40 @@ data class ModelItem(
     val type by lazy { Type.of(path) }
 
     enum class Type(
-        val icon: ResourceLocation,
+        val icon: Identifier,
         val extensions: Set<String> = setOf(),
         val markerFiles: Set<String> = setOf(),
     ) {
         GLTF(
-            icon = ResourceLocation.fromNamespaceAndPath("armorstand", "thumbnail_gltf"),
+            icon = Identifier.fromNamespaceAndPath("armorstand", "thumbnail_gltf"),
             extensions = setOf("gltf", "glb"),
         ),
         VRM(
-            icon = ResourceLocation.fromNamespaceAndPath("armorstand", "thumbnail_vrm"),
+            icon = Identifier.fromNamespaceAndPath("armorstand", "thumbnail_vrm"),
             extensions = setOf("vrm"),
         ),
         PMX(
-            icon = ResourceLocation.fromNamespaceAndPath("armorstand", "thumbnail_pmx"),
+            icon = Identifier.fromNamespaceAndPath("armorstand", "thumbnail_pmx"),
             extensions = setOf("pmx"),
         ),
         PMD(
-            icon = ResourceLocation.fromNamespaceAndPath("armorstand", "thumbnail_pmd"),
+            icon = Identifier.fromNamespaceAndPath("armorstand", "thumbnail_pmd"),
             extensions = setOf("pmd"),
         ),
         FBX(
-            icon = ResourceLocation.fromNamespaceAndPath("armorstand", "thumbnail_fbx"),
+            icon = Identifier.fromNamespaceAndPath("armorstand", "thumbnail_fbx"),
             extensions = setOf("fbx"),
         ),
         OBJ(
-            icon = ResourceLocation.fromNamespaceAndPath("armorstand", "thumbnail_obj"),
+            icon = Identifier.fromNamespaceAndPath("armorstand", "thumbnail_obj"),
             extensions = setOf("obj"),
         ),
         JSON(
-            icon = ResourceLocation.fromNamespaceAndPath("armorstand", "thumbnail_json"),
+            icon = Identifier.fromNamespaceAndPath("armorstand", "thumbnail_json"),
             markerFiles = setOf("ysm.json", "model.json"),
         ),
         UNKNOWN(
-            icon = ResourceLocation.fromNamespaceAndPath("armorstand", "thumbnail_unknown"),
+            icon = Identifier.fromNamespaceAndPath("armorstand", "thumbnail_unknown"),
             extensions = setOf(),
         );
 

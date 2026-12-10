@@ -1,6 +1,6 @@
 package top.fifthlight.armorstand.ui.component
 
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Renderable
 import net.minecraft.client.gui.components.events.ContainerEventHandler
 import net.minecraft.client.gui.components.tabs.TabManager
@@ -57,7 +57,7 @@ class TabNavigationWrapper(
     override fun isMouseOver(mouseX: Double, mouseY: Double) = inner.isMouseOver(mouseX, mouseY)
 
     override fun arrangeElements() {
-        inner.arrangeElements()
+        inner.arrangeElements(width)
         val realWidth = width.coerceAtMost(400) - 28
         inner.layout.setPosition((width - realWidth) / 2 + _x, _y)
         inner.layout.arrangeElements()
@@ -66,8 +66,10 @@ class TabNavigationWrapper(
         tabManager.setTabArea(area)
     }
 
-    override fun render(
-        context: GuiGraphics,
+    override fun removeChildren() {}
+
+    override fun extractRenderState(
+        context: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,
@@ -111,7 +113,7 @@ class TabNavigationWrapper(
             2,
         )
         inner.tabButtons.forEach { button ->
-            button.render(context, mouseX, mouseY, deltaTicks)
+            button.extractRenderState(context, mouseX, mouseY, deltaTicks)
         }
         surface.draw(context, _x, _y + inner.rectangle.height(), width, height - inner.rectangle.height())
     }

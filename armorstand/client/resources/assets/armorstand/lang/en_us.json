@@ -30,6 +30,7 @@
     "armorstand.debug_database.executed": "Executed, updated %d rows, duration: %s",
     "armorstand.debug_database.queried_time": "Duration: %s",
     "armorstand.name": "ArmorStand",
+    "key.category.armorstand.armorstand": "ArmorStand",
     "armorstand.keybinding.config": "Open config",
     "armorstand.keybinding.animation": "Setup animation",
     "armorstand.keybinding.model_switch": "Switch model",

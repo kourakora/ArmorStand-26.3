@@ -31,6 +31,10 @@ class AutoHeightGridLayout(
 
     private val elements = mutableListOf<Element<*>>()
 
+    override fun removeChildren() {
+        elements.clear()
+    }
+
     override fun visitChildren(consumer: Consumer<LayoutElement>) {
         elements.forEach { consumer.accept(it.child) }
     }

@@ -1,7 +1,7 @@
 package top.fifthlight.armorstand.ui.component
 
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Renderable
@@ -54,21 +54,21 @@ class PagingWidget(
         }
     }
 
-    override fun render(
-        context: GuiGraphics,
+    override fun extractRenderState(
+        context: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,
     ) {
-        prevPageButton.render(context, mouseX, mouseY, deltaTicks)
-        context.drawCenteredString(
+        prevPageButton.extractRenderState(context, mouseX, mouseY, deltaTicks)
+        context.centeredText(
             textRenderer,
             Component.translatable("armorstand.page.switcher", currentPage, totalPages),
             x + width / 2,
             y + (height - textRenderer.lineHeight) / 2,
             CommonColors.WHITE
         )
-        nextPageButton.render(context, mouseX, mouseY, deltaTicks)
+        nextPageButton.extractRenderState(context, mouseX, mouseY, deltaTicks)
     }
 
     fun refresh() {

@@ -1,9 +1,8 @@
 package top.fifthlight.armorstand.ui.screen
 
 import kotlinx.coroutines.flow.map
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
-import net.minecraft.client.gui.components.StringWidget
 import net.minecraft.client.gui.layouts.LayoutSettings
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
@@ -47,7 +46,7 @@ class RendererSelectScreen(parent: Screen? = null) : ArmorStandScreen<RendererSe
     }
 
     private val topBar by lazy {
-        StringWidget(width, 32, title, currentMinecraft.font)
+        CenteredStringWidget(width, 32, title, currentMinecraft.font)
     }
     private val dataTable by lazy {
         GridLayout(
@@ -66,7 +65,7 @@ class RendererSelectScreen(parent: Screen? = null) : ArmorStandScreen<RendererSe
                 add(
                     column = column,
                     row = row,
-                    widget = StringWidget(Component.translatable(value), font),
+                    widget = CenteredStringWidget(Component.translatable(value), font),
                 )
             }
             row++
@@ -74,17 +73,17 @@ class RendererSelectScreen(parent: Screen? = null) : ArmorStandScreen<RendererSe
                 add(
                     column = 0,
                     row = row,
-                    widget = StringWidget(Component.translatable(key.nameKey), font),
+                    widget = CenteredStringWidget(Component.translatable(key.nameKey), font),
                 )
                 add(
                     column = 1,
                     row = row,
-                    widget = StringWidget(Component.translatable(value.speed.nameKey), font),
+                    widget = CenteredStringWidget(Component.translatable(value.speed.nameKey), font),
                 )
                 add(
                     column = 2,
                     row = row,
-                    widget = StringWidget(
+                    widget = CenteredStringWidget(
                         if (value.isShaderCompatible) CommonComponents.GUI_YES else CommonComponents.GUI_NO,
                         font,
                     ),
@@ -92,7 +91,7 @@ class RendererSelectScreen(parent: Screen? = null) : ArmorStandScreen<RendererSe
                 add(
                     column = 3,
                     row = row,
-                    widget = StringWidget(
+                    widget = CenteredStringWidget(
                         if (value.isAvailable) CommonComponents.GUI_YES else CommonComponents.GUI_NO,
                         font,
                     ),
@@ -145,9 +144,9 @@ class RendererSelectScreen(parent: Screen? = null) : ArmorStandScreen<RendererSe
         rootLayout.visitWidgets { addRenderableWidget(it) }
     }
 
-    override fun renderBlurredBackground(graphics: GuiGraphics) {
+    override fun extractBlurredBackground(graphics: GuiGraphicsExtractor) {
         if (minecraft?.level == null) {
-            super.renderBlurredBackground(graphics)
+            super.extractBlurredBackground(graphics)
         }
     }
 }

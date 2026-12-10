@@ -1,16 +1,18 @@
 package top.fifthlight.armorstand.ui.component
 
 import com.mojang.blaze3d.platform.NativeImage
+import com.mojang.blaze3d.systems.RenderSystem
+import com.mojang.renderpearl.api.textures.FilterMode
 import kotlinx.coroutines.*
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Renderable
 import net.minecraft.client.gui.layouts.LayoutElement
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.texture.DynamicTexture
 import net.minecraft.client.renderer.texture.TextureManager
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import org.slf4j.LoggerFactory
 import top.fifthlight.armorstand.manage.ModelManagerHolder
 import top.fifthlight.armorstand.manage.model.ModelItem
@@ -27,7 +29,7 @@ class ModelIcon(
 ) : AutoCloseable, LayoutElement, Renderable, ResizableLayout {
     companion object {
         private val LOGGER = LoggerFactory.getLogger(ModelIcon::class.java)
-        private val LOADING_ICON: ResourceLocation = ResourceLocation.fromNamespaceAndPath("armorstand", "loading")
+        private val LOADING_ICON: Identifier = Identifier.fromNamespaceAndPath("armorstand", "loading")
         private const val ICON_WIDTH = 32
         private const val ICON_HEIGHT = 32
         private const val SMALL_ICON_WIDTH = 16
@@ -62,7 +64,7 @@ class ModelIcon(
 
     private data class ModelTexture(
         val textureManager: TextureManager,
-        val resourceLocation: ResourceLocation,
+        val resourceLocation: Identifier,
         val texture: DynamicTexture,
         val width: Int,
         val height: Int,
@@ -116,16 +118,20 @@ class ModelIcon(
 
         val width: Int
         val height: Int
-        val identifier = ResourceLocation.fromNamespaceAndPath("armorstand", "models/${modelItem.hash}")
+        val identifier = Identifier.fromNamespaceAndPath("armorstand", "models/${modelItem.hash}")
         val texture = withContext(Dispatchers.Default) {
             NativeImage.read(buffer)
         }.use { image ->
             width = image.width
             height = image.height
-            DynamicTexture({ "Model icon for ${modelItem.hash}" }, image)
+            object : DynamicTexture({ "Model icon for ${modelItem.hash}" }, image) {
+                init {
+                    // 26.3: setClamp(true) + setFilter(true, false) are gone. Use a shared clamp + linear
+                    // sampler from the cache (borrowed, so it is not closed here).
+                    sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
+                }
+            }
         }
-        texture.setClamp(true)
-        texture.setFilter(true, false)
         return try {
             val textureManager = Minecraft.getInstance().textureManager
             textureManager.register(identifier, texture)
@@ -180,8 +186,8 @@ class ModelIcon(
         }
     }
 
-    override fun render(
-        graphics: GuiGraphics,
+    override fun extractRenderState(
+        graphics: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,
@@ -190,7 +196,7 @@ class ModelIcon(
     }
 
     private fun renderIconInternal(
-        graphics: GuiGraphics,
+        graphics: GuiGraphicsExtractor,
         targetX: Int,
         targetY: Int,
         targetWidth: Int,

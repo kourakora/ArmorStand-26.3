@@ -1,11 +1,10 @@
 package top.fifthlight.armorstand.ui.component
 
-import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 class PlayButton(
     x: Int = 0,
@@ -30,8 +29,8 @@ class PlayButton(
     companion object {
         private val PAUSE_TEXT = Component.translatable("armorstand.animation.pause")
         private val PLAY_TEXT = Component.translatable("armorstand.animation.play")
-        private val PAUSE_ICON = ResourceLocation.fromNamespaceAndPath("armorstand", "pause")
-        private val PLAY_ICON = ResourceLocation.fromNamespaceAndPath("armorstand", "play")
+        private val PAUSE_ICON = Identifier.fromNamespaceAndPath("armorstand", "pause")
+        private val PLAY_ICON = Identifier.fromNamespaceAndPath("armorstand", "play")
         private const val ICON_WIDTH = 8
         private const val ICON_HEIGHT = 8
     }
@@ -46,7 +45,8 @@ class PlayButton(
             }
         }
 
-    override fun renderString(graphics: GuiGraphics, font: Font, color: Int) {
+    override fun extractContents(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, deltaTicks: Float) {
+        extractDefaultSprite(graphics)
         val icon = if (playing) {
             PAUSE_ICON
         } else {

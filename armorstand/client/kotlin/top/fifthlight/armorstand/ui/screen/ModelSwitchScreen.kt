@@ -3,12 +3,13 @@ package top.fifthlight.armorstand.ui.screen
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.util.CommonColors
 import top.fifthlight.armorstand.ArmorStandClient
@@ -27,7 +28,7 @@ class ModelSwitchScreen(parent: Screen? = null) : ArmorStandScreen<ModelSwitchSc
 ) {
 
     companion object {
-        private val LOADING_ICON: ResourceLocation = ResourceLocation.fromNamespaceAndPath("armorstand", "loading")
+        private val LOADING_ICON: Identifier = Identifier.fromNamespaceAndPath("armorstand", "loading")
         private const val LOADING_ICON_WIDTH = 32
         private const val LOADING_ICON_HEIGHT = 32
         private const val ITEM_SIZE = 72
@@ -51,8 +52,8 @@ class ModelSwitchScreen(parent: Screen? = null) : ArmorStandScreen<ModelSwitchSc
     }
 
     override fun isPauseScreen() = false
-    override fun renderBlurredBackground(context: GuiGraphics) {}
-    override fun renderMenuBackground(context: GuiGraphics) {}
+    override fun extractBlurredBackground(context: GuiGraphicsExtractor) {}
+    override fun extractMenuBackground(context: GuiGraphicsExtractor) {}
 
     private val modelIconCache = LinkedHashMap<Int, Pair<ModelIcon, ModelItem>>()
     private var modelIcons = listOf<Pair<ModelIcon, ModelItem>>()
@@ -107,7 +108,7 @@ class ModelSwitchScreen(parent: Screen? = null) : ArmorStandScreen<ModelSwitchSc
         viewModel.clientTick()
         val uiState = viewModel.uiState.value
         if (uiState.content == ModelSwitchScreenState.Content.Empty) {
-            currentMinecraft.player?.displayClientMessage(EMPTY_MESSAGE, true)
+            currentMinecraft.player?.sendOverlayMessage(EMPTY_MESSAGE)
             onClose()
             return
         }
@@ -166,12 +167,12 @@ class ModelSwitchScreen(parent: Screen? = null) : ArmorStandScreen<ModelSwitchSc
         }
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
-        if (ArmorStandClient.modelSwitchKeyBinding.matches(keyCode, scanCode)) {
+    override fun keyPressed(event: KeyEvent): Boolean {
+        if (ArmorStandClient.modelSwitchKeyBinding.matches(event)) {
             switchModel(true)
             return true
         }
-        return super.keyPressed(keyCode, scanCode, modifiers)
+        return super.keyPressed(event)
     }
 
     private fun switchModel(next: Boolean) {
@@ -179,7 +180,7 @@ class ModelSwitchScreen(parent: Screen? = null) : ArmorStandScreen<ModelSwitchSc
         viewModel.switchModel(next)
     }
 
-    override fun render(graphics: GuiGraphics, mouseX: Int, mouseY: Int, deltaTicks: Float) {
+    override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, deltaTicks: Float) {
         val uiState = viewModel.uiState.value
         when (uiState.content) {
             ModelSwitchScreenState.Content.Loading -> {
@@ -207,7 +208,7 @@ class ModelSwitchScreen(parent: Screen? = null) : ArmorStandScreen<ModelSwitchSc
                     }.draw(graphics, itemLeft, top, ITEM_SIZE, ITEM_SIZE)
                     val (icon) = modelIcons.getOrNull(index) ?: continue
                     icon.setPosition(itemLeft + ICON_PADDING, top + ICON_PADDING)
-                    icon.render(graphics, mouseX, mouseY, deltaTicks)
+                    icon.extractRenderState(graphics, mouseX, mouseY, deltaTicks)
                 }
 
                 val labelLeft = (width - MODEL_NAME_LABEL_WIDTH) / 2
@@ -231,7 +232,7 @@ class ModelSwitchScreen(parent: Screen? = null) : ArmorStandScreen<ModelSwitchSc
                     val textWidth = textLines.maxOf { font.width(it) }
                     var textTextTop = labelTop + (MODEL_NAME_LABEL_HEIGHT - textHeight) / 2
                     for (line in textLines) {
-                        graphics.drawString(
+                        graphics.text(
                             font,
                             line,
                             labelTextLeft + (labelTextWidth - textWidth) / 2,
@@ -244,7 +245,7 @@ class ModelSwitchScreen(parent: Screen? = null) : ArmorStandScreen<ModelSwitchSc
                     val text = NO_SELECTION_MESSAGE
                     val textWidth = font.width(text)
                     val textTextTop = labelTop + (MODEL_NAME_LABEL_HEIGHT - font.lineHeight) / 2
-                    graphics.drawString(
+                    graphics.text(
                         font,
                         text,
                         labelTextLeft + (labelTextWidth - textWidth) / 2,
@@ -255,6 +256,6 @@ class ModelSwitchScreen(parent: Screen? = null) : ArmorStandScreen<ModelSwitchSc
             }
         }
 
-        super.render(graphics, mouseX, mouseY, deltaTicks)
+        super.extractRenderState(graphics, mouseX, mouseY, deltaTicks)
     }
 }

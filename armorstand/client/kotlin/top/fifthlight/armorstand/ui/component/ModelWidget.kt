@@ -1,7 +1,7 @@
 package top.fifthlight.armorstand.ui.component
 
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
@@ -18,8 +18,8 @@ class ModelWidget(
 ) : AbstractWidget(x, y, width, height, Component.empty()) {
     override fun isActive() = false
 
-    override fun renderWidget(
-        context: GuiGraphics,
+    override fun extractWidgetRenderState(
+        context: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,
@@ -27,7 +27,7 @@ class ModelWidget(
         surface.draw(context, x, y, width, height)
         val minecraft = Minecraft.getInstance()
         minecraft.player?.let { player ->
-            InventoryScreen.renderEntityInInventoryFollowsMouse(
+            InventoryScreen.extractEntityInInventoryFollowsMouse(
                 context,
                 x,
                 y,

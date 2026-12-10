@@ -5,14 +5,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.components.Button
-import net.minecraft.client.gui.components.StringWidget
 import net.minecraft.client.gui.components.tabs.TabManager
-import net.minecraft.client.gui.components.tabs.TabNavigationBar
+import net.minecraft.client.gui.components.tabs.MenuTabBar
 import net.minecraft.client.gui.layouts.LayoutSettings
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
-import org.lwjgl.glfw.GLFW
+import com.mojang.blaze3d.platform.InputConstants
+import net.minecraft.client.input.KeyEvent
 import top.fifthlight.armorstand.ArmorStandClient
 import top.fifthlight.armorstand.config.ConfigHolder
 import top.fifthlight.armorstand.manage.ModelManager
@@ -29,16 +29,16 @@ class ConfigScreen(parent: Screen? = null) : ArmorStandScreen<ConfigScreen, Conf
     viewModelFactory = ::ConfigViewModel,
     title = Component.translatable("armorstand.config"),
 ) {
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
-        if (keyCode == GLFW.GLFW_KEY_1 && hasControlDown() && ArmorStandClient.instance.debug) {
-            minecraft?.setScreen(DebugScreen(this))
+    override fun keyPressed(event: KeyEvent): Boolean {
+        if (event.key() == InputConstants.KEY_1 && event.hasControlDownWithQuirk() && ArmorStandClient.instance.debug) {
+            minecraft.gui.setScreen(DebugScreen(this))
             return true
         }
-        return super.keyPressed(keyCode, scanCode, modifiers)
+        return super.keyPressed(event)
     }
 
     private val topBar by lazy {
-        StringWidget(width, 32, title, currentMinecraft.font)
+        CenteredStringWidget(width, 32, title, currentMinecraft.font)
     }
 
     private val closeButton = Button.builder(CommonComponents.GUI_BACK) { onClose() }.build()
@@ -239,11 +239,11 @@ class ConfigScreen(parent: Screen? = null) : ArmorStandScreen<ConfigScreen, Conf
     )
 
     private val rendererSelectButton = Button.builder(Component.translatable("armorstand.config.renderer_select")) {
-        currentMinecraft.setScreen(RendererSelectScreen(this))
+        currentMinecraft.gui.setScreen(RendererSelectScreen(this))
     }.build()
 
     private val vmcButton = Button.builder(Component.translatable("armorstand.config.vmc")) {
-        currentMinecraft.setScreen(VmcConfigScreen(this))
+        currentMinecraft.gui.setScreen(VmcConfigScreen(this))
     }.build()
 
     private val previewTab = LayoutScreenTab(
@@ -320,7 +320,10 @@ class ConfigScreen(parent: Screen? = null) : ArmorStandScreen<ConfigScreen, Conf
             setCenterElement(
                 MetadataWidget(
                     minecraft = currentMinecraft,
-                    textClickHandler = ::handleComponentClicked,
+                    // 26.3: Screen.handleComponentClicked is gone. Pass the style's click event to the vanilla handler.
+                    textClickHandler = { style ->
+                        style.clickEvent?.let { defaultHandleClickEvent(it, currentMinecraft, this@ConfigScreen) }
+                    },
                 ).also {
                     scope.launch {
                         viewModel.uiState
@@ -340,7 +343,7 @@ class ConfigScreen(parent: Screen? = null) : ArmorStandScreen<ConfigScreen, Conf
         { removeWidget(it) },
     )
 
-    private var tabNavigationLayoutElement = TabNavigationBar.builder(tabManager, width)
+    private var tabNavigationLayoutElement = MenuTabBar.builder(tabManager, width)
         .addTabs(previewTab, settingsTab, metadataTab)
         .build()
 

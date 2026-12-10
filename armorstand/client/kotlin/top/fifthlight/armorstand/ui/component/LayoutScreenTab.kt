@@ -16,21 +16,24 @@ class LayoutScreenTab<T>(
 
     override fun getTabExtraNarration(): Component = Component.empty()
 
-    val layout by lazy {
+    private val content by lazy {
         layoutFactory()
     }
 
-    override fun visitChildren(consumer: Consumer<AbstractWidget>) = layout.visitWidgets(consumer)
+    // 26.3: Tab asks for its layout.
+    override fun getLayout(): Layout = content
+
+    override fun visitChildren(consumer: Consumer<AbstractWidget>) = content.visitWidgets(consumer)
 
     override fun doLayout(tabArea: ScreenRectangle) {
-        layout.setPosition(
+        content.setPosition(
             tabArea.position.x + padding.left,
             tabArea.position.y + padding.top,
         )
-        layout.setDimensions(
+        content.setDimensions(
             width = tabArea.width - padding.left - padding.right,
             height = tabArea.height - padding.top - padding.bottom,
         )
-        layout.arrangeElements()
+        content.arrangeElements()
     }
 }

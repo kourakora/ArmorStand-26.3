@@ -1,6 +1,6 @@
 package top.fifthlight.armorstand.ui.component
 
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Renderable
 import net.minecraft.client.gui.layouts.AbstractLayout
 import net.minecraft.client.gui.layouts.LayoutElement
@@ -25,6 +25,11 @@ class GridLayout(
 
     private val elements = mutableListOf<Element<*>>()
     private val grids = mutableMapOf<Pair<Int, Int>, Element<*>>()
+
+    override fun removeChildren() {
+        elements.clear()
+        grids.clear()
+    }
 
     override fun visitChildren(consumer: Consumer<LayoutElement>) {
         elements.forEach { consumer.accept(it.child) }
@@ -93,8 +98,8 @@ class GridLayout(
         super.arrangeElements()
     }
 
-    override fun render(
-        context: GuiGraphics,
+    override fun extractRenderState(
+        context: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,

@@ -1,7 +1,7 @@
 package top.fifthlight.armorstand.ui.component
 
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.network.chat.Component
@@ -21,15 +21,15 @@ class ResultTable(
     private sealed class Layout {
         abstract fun render(
             table: ResultTable,
-            graphics: GuiGraphics,
+            graphics: GuiGraphicsExtractor,
         )
 
         data object Empty : Layout() {
             override fun render(
                 table: ResultTable,
-                graphics: GuiGraphics,
+                graphics: GuiGraphicsExtractor,
             ) {
-                graphics.drawString(
+                graphics.text(
                     table.textRenderer,
                     Component.translatable("armorstand.debug_database.empty_tip"),
                     table.x,
@@ -43,9 +43,9 @@ class ResultTable(
         data object Loading : Layout() {
             override fun render(
                 table: ResultTable,
-                graphics: GuiGraphics,
+                graphics: GuiGraphicsExtractor,
             ) {
-                graphics.drawString(
+                graphics.text(
                     table.textRenderer,
                     Component.translatable("armorstand.debug_database.querying"),
                     table.x,
@@ -59,9 +59,9 @@ class ResultTable(
         data class Failed(val message: Component?) : Layout() {
             override fun render(
                 table: ResultTable,
-                graphics: GuiGraphics,
+                graphics: GuiGraphicsExtractor,
             ) {
-                graphics.drawWordWrap(
+                graphics.textWithWordWrap(
                     table.textRenderer,
                     message ?: Component.translatable("armorstand.debug_database.query_failed"),
                     table.x,
@@ -76,9 +76,9 @@ class ResultTable(
         data class Updated(val message: Component) : Layout() {
             override fun render(
                 table: ResultTable,
-                graphics: GuiGraphics,
+                graphics: GuiGraphicsExtractor,
             ) {
-                graphics.drawString(
+                graphics.text(
                     table.textRenderer,
                     message,
                     table.x,
@@ -97,7 +97,7 @@ class ResultTable(
         ) : Layout() {
             override fun render(
                 table: ResultTable,
-                graphics: GuiGraphics,
+                graphics: GuiGraphicsExtractor,
             ) {
                 val textRenderer = table.textRenderer
                 val x = table.x
@@ -105,7 +105,7 @@ class ResultTable(
                 var offsetX = 0
                 var offsetY = 0
                 // render duration
-                graphics.drawString(
+                graphics.text(
                     textRenderer,
                     duration,
                     x,
@@ -116,7 +116,7 @@ class ResultTable(
                 offsetY += textRenderer.lineHeight + 2
                 // render headers
                 for ((index, header) in headers.withIndex()) {
-                    graphics.drawString(
+                    graphics.text(
                         textRenderer,
                         header,
                         x + offsetX,
@@ -126,13 +126,13 @@ class ResultTable(
                     )
                     offsetX += columnWidths[index] + 2
                 }
-                graphics.hLine(x, x + offsetX, y + offsetY + textRenderer.lineHeight, CommonColors.WHITE)
+                graphics.horizontalLine(x, x + offsetX, y + offsetY + textRenderer.lineHeight, CommonColors.WHITE)
                 // render rows
                 offsetX = 0
                 offsetY += textRenderer.lineHeight + 2
                 for (row in rows) {
                     for ((index, column) in row.withIndex()) {
-                        graphics.drawString(
+                        graphics.text(
                             textRenderer,
                             column,
                             x + offsetX,
@@ -190,8 +190,8 @@ class ResultTable(
         }
     }
 
-    override fun renderWidget(
-        graphics: GuiGraphics,
+    override fun extractWidgetRenderState(
+        graphics: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,

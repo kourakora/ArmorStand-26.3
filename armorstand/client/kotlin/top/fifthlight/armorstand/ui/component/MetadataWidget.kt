@@ -2,19 +2,22 @@ package top.fifthlight.armorstand.ui.component
 
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.ActiveTextCollector
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractContainerWidget
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.events.GuiEventListener
 import net.minecraft.client.gui.layouts.LayoutElement
 import net.minecraft.client.gui.narration.NarrationElementOutput
 import net.minecraft.client.gui.navigation.ScreenRectangle
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.CommonColors
+import net.minecraft.util.FormattedCharSequence
 import top.fifthlight.blazerod.model.Metadata
 import java.net.URI
 import java.net.URISyntaxException
@@ -32,6 +35,13 @@ class MetadataWidget(
 ) : AbstractContainerWidget(x, y, width, height, CommonComponents.EMPTY) {
     companion object {
         private const val GAP = 8
+
+        // 26.3: StringSplitter.componentStyleAtWidth is gone. Ask the vanilla style finder which style is
+        // under x on this one line (y is the middle of the line).
+        private fun styleAtWidth(font: Font, line: FormattedCharSequence, x: Int): Style? =
+            ActiveTextCollector.ClickableStyleFinder(font, x, font.lineHeight / 2)
+                .apply { accept(0, 0, line) }
+                .result()
     }
 
     private val textRenderer = minecraft.font
@@ -51,8 +61,8 @@ class MetadataWidget(
 
     override fun scrollRate(): Double = minecraft.font.lineHeight * 4.0
 
-    override fun renderWidget(
-        graphics: GuiGraphics,
+    override fun extractWidgetRenderState(
+        graphics: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,
@@ -85,19 +95,19 @@ class MetadataWidget(
             )
         }
         graphics.disableScissor()
-        renderScrollbar(graphics)
+        extractScrollbar(graphics, mouseX, mouseY)
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
         for (entry in entries) {
             if (!entry.visible) {
                 continue
             }
-            if (entry.mouseClicked(mouseX, mouseY, button)) {
+            if (entry.mouseClicked(event, doubleClick)) {
                 return true
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
     override fun updateWidgetNarration(builder: NarrationElementOutput) {
@@ -149,7 +159,7 @@ class MetadataWidget(
         override fun visitWidgets(consumer: Consumer<AbstractWidget>) = Unit
 
         abstract fun render(
-            graphics: GuiGraphics,
+            graphics: GuiGraphicsExtractor,
             mouseX: Int,
             mouseY: Int,
             x: Int,
@@ -267,7 +277,7 @@ class MetadataWidget(
             }
 
             override fun render(
-                graphics: GuiGraphics,
+                graphics: GuiGraphicsExtractor,
                 mouseX: Int,
                 mouseY: Int,
                 x: Int,
@@ -282,7 +292,7 @@ class MetadataWidget(
                 for (author in authors) {
                     surface.draw(graphics, x, currentY, width, author.totalHeight + padding * 2)
                     currentY += padding
-                    graphics.drawWordWrap(
+                    graphics.textWithWordWrap(
                         font,
                         author.name,
                         currentX,
@@ -292,7 +302,7 @@ class MetadataWidget(
                         false,
                     )
                     author.role?.let { role ->
-                        graphics.drawWordWrap(
+                        graphics.textWithWordWrap(
                             font,
                             role,
                             currentX + realWidth - author.roleWidth,
@@ -306,7 +316,7 @@ class MetadataWidget(
 
                     for ((index, contact) in author.contact.withIndex()) {
                         currentY += gap
-                        graphics.drawWordWrap(
+                        graphics.textWithWordWrap(
                             font,
                             contact,
                             currentX,
@@ -320,7 +330,7 @@ class MetadataWidget(
 
                     author.comment?.let { comment ->
                         currentY += gap
-                        graphics.drawWordWrap(
+                        graphics.textWithWordWrap(
                             font,
                             comment,
                             currentX,
@@ -336,7 +346,9 @@ class MetadataWidget(
                 }
             }
 
-            override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+            override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+                val mouseX = event.x()
+                val mouseY = event.y()
                 val authors = authors.takeIf { it.isNotEmpty() } ?: return false
                 val realWidth = width - padding * 2
                 var currentY = 0
@@ -360,7 +372,7 @@ class MetadataWidget(
                             val lineIndex = lineOffsetY / font.lineHeight
                             val textLines = font.split(contact, realWidth)
                             val textLine = textLines.getOrNull(lineIndex) ?: return false
-                            val style = font.splitter.componentStyleAtWidth(textLine, offsetX - padding) ?: return false
+                            val style = styleAtWidth(font, textLine, offsetX - padding) ?: return false
                             textClickHandler(style)
                         }
                         currentY += contactHeight
@@ -372,7 +384,7 @@ class MetadataWidget(
 
                     currentY += padding + margin
                 }
-                return super.mouseClicked(mouseX, mouseY, button)
+                return super.mouseClicked(event, doubleClick)
             }
         }
 
@@ -413,7 +425,7 @@ class MetadataWidget(
             }
 
             override fun render(
-                graphics: GuiGraphics,
+                graphics: GuiGraphicsExtractor,
                 mouseX: Int,
                 mouseY: Int,
                 x: Int,
@@ -426,7 +438,7 @@ class MetadataWidget(
                 texts?.let { texts ->
                     var currentY = y + padding
                     for ((index, text) in texts.withIndex()) {
-                        graphics.drawWordWrap(
+                        graphics.textWithWordWrap(
                             this@TextListEntry.font,
                             text,
                             x + padding,
@@ -440,7 +452,9 @@ class MetadataWidget(
                 }
             }
 
-            override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+            override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+                val mouseX = event.x()
+                val mouseY = event.y()
                 val texts = texts ?: return false
                 if (mouseX.toInt() !in (x + padding) until (x + width - padding)) {
                     return false
@@ -459,14 +473,14 @@ class MetadataWidget(
                         val text = texts[index]
                         val textLines = this@TextListEntry.font.split(text, width - padding * 2)
                         val textLine = textLines.getOrNull(lineIndex) ?: return false
-                        val style = font.splitter.componentStyleAtWidth(textLine, offsetX - padding) ?: return false
+                        val style = styleAtWidth(font, textLine, offsetX - padding) ?: return false
                         textClickHandler(style)
                         break
                     }
                     textY += height + gap
                 }
 
-                return super.mouseClicked(mouseX, mouseY, button)
+                return super.mouseClicked(event, doubleClick)
             }
         }
 
@@ -477,7 +491,7 @@ class MetadataWidget(
             override fun getTexts(metadata: Metadata?) = metadata?.let {
                 listOfNotNull(
                     metadata.title?.let {
-                        Component.translatable("armorstand.metadata.title", metadata.title)
+                        Component.translatable("armorstand.metadata.title", it)
                     } ?: run {
                         Component.translatable("armorstand.metadata.title.unknown")
                     },
@@ -641,7 +655,7 @@ private fun String.urlText(uri: URI): Component = Component.literal(this)
         Style.EMPTY
             .withColor(ChatFormatting.BLUE)
             .withUnderlined(true)
-            .withClickEvent { ClickEvent.Action.OPEN_URL }
+            .withClickEvent(ClickEvent.OpenUrl(uri))
     )
 
 private fun String.emailText(): Component {

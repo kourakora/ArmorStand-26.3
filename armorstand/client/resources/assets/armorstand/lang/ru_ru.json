@@ -29,6 +29,7 @@
     "armorstand.debug_database.executed": "Выполнено, обновлено %d строк, время: %s",
     "armorstand.debug_database.queried_time": "Время выполнения: %s",
     "armorstand.name": "Стойка для брони",
+    "key.category.armorstand.armorstand": "Стойка для брони",
     "armorstand.keybinding.config": "Открыть конфигурацию",
     "armorstand.keybinding.animation": "Настроить анимацию",
     "armorstand.keybinding.model_switch": "Переключить модель",

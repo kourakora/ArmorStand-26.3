@@ -1,8 +1,9 @@
 package top.fifthlight.armorstand.ui.component
 
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.ObjectSelectionList
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.util.CommonColors
 import top.fifthlight.armorstand.ui.state.AnimationScreenState
@@ -21,8 +22,8 @@ class AnimationList(
     y,
     42,
 ) {
-    override fun renderListBackground(context: GuiGraphics) = Unit
-    override fun renderListSeparators(context: GuiGraphics) = Unit
+    override fun extractListBackground(context: GuiGraphicsExtractor) = Unit
+    override fun extractListSeparators(context: GuiGraphicsExtractor) = Unit
 
     init {
         this.x = x
@@ -38,16 +39,14 @@ class AnimationList(
 
     override fun getRowWidth() = width - 9
 
-    override fun renderSelection(
-        context: GuiGraphics,
-        y: Int,
-        entryWidth: Int,
-        entryHeight: Int,
+    override fun extractSelection(
+        context: GuiGraphicsExtractor,
+        entry: Entry,
         borderColor: Int,
-        fillColor: Int,
     ) {
-        context.fill(rowLeft, y - 2, rowRight, y + entryHeight + 2, borderColor)
-        context.fill(rowLeft + 1, y - 1, rowRight - 1, y + entryHeight + 1, fillColor)
+        // 26.3: the entry knows its own box. The inner fill is black, the same as the vanilla list.
+        context.fill(rowLeft, entry.y, rowRight, entry.y + entry.height, borderColor)
+        context.fill(rowLeft + 1, entry.y + 1, rowRight - 1, entry.y + entry.height - 1, CommonColors.BLACK)
     }
 
     fun setEntries(entries: List<AnimationScreenState.AnimationItem>) {
@@ -55,6 +54,8 @@ class AnimationList(
         for (item in entries) {
             addEntry(Entry(item))
         }
+        // 26.3: rows keep their own position. Line them up again after the list changes.
+        refreshScrollAmount()
     }
 
     inner class Entry(val item: AnimationScreenState.AnimationItem) : ObjectSelectionList.Entry<Entry>() {
@@ -75,18 +76,17 @@ class AnimationList(
 
         override fun getNarration(): Component = Component.empty()
 
-        override fun render(
-            context: GuiGraphics,
-            index: Int,
-            y: Int,
-            x: Int,
-            entryWidth: Int,
-            entryHeight: Int,
+        override fun extractContent(
+            context: GuiGraphicsExtractor,
             mouseX: Int,
             mouseY: Int,
             hovered: Boolean,
             tickProgress: Float,
         ) {
+            val x = contentX
+            val y = contentY
+            val entryWidth = contentWidth
+            val entryHeight = contentHeight
             val font = minecraft.font
             val length = length
             val timeWidth = length?.let { length -> font.width(length) }
@@ -97,19 +97,16 @@ class AnimationList(
             } else {
                 entryWidth - ENTRY_PADDING * 2
             }
-            renderScrollingString(
-                context,
-                font,
+            context.textRenderer().acceptScrolling(
                 name,
                 x + ENTRY_PADDING + nameTextWidth / 2,
                 x + ENTRY_PADDING,
-                y + ENTRY_PADDING,
                 x + ENTRY_PADDING + nameAreaWidth,
+                y + ENTRY_PADDING,
                 y + ENTRY_PADDING + font.lineHeight,
-                CommonColors.WHITE,
             )
             length?.let { length ->
-                context.drawString(
+                context.text(
                     font,
                     length,
                     x + entryWidth - ENTRY_PADDING - timeWidth!! - timeExtraPadding,
@@ -118,20 +115,18 @@ class AnimationList(
                 )
             }
             val sourceTextWidth = font.width(source)
-            renderScrollingString(
-                context,
-                font,
-                source,
+            // 26.3: the scrolling text is drawn white, so the gray comes from the text's own color.
+            context.textRenderer().acceptScrolling(
+                source.copy().withColor(CommonColors.GRAY),
                 x + ENTRY_PADDING + sourceTextWidth / 2,
                 x + ENTRY_PADDING,
-                y + entryHeight - ENTRY_PADDING - font.lineHeight,
                 x + entryWidth - ENTRY_PADDING,
+                y + entryHeight - ENTRY_PADDING - font.lineHeight,
                 y + entryHeight - ENTRY_PADDING,
-                CommonColors.GRAY,
             )
         }
 
-        override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+        override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
             onClicked(item)
             return true
         }

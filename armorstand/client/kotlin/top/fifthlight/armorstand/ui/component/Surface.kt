@@ -1,14 +1,14 @@
 package top.fifthlight.armorstand.ui.component
 
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractSelectionList
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.renderer.RenderPipelines
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 fun interface Surface {
-    fun draw(graphics: GuiGraphics, x: Int, y: Int, width: Int, height: Int)
+    fun draw(graphics: GuiGraphicsExtractor, x: Int, y: Int, width: Int, height: Int)
 
     operator fun plus(other: Surface) = combine(this, other)
 
@@ -28,7 +28,7 @@ fun interface Surface {
 
         fun border(color: Int) = border(color.toUInt())
         fun border(color: UInt) = Surface { graphics, x, y, width, height ->
-            graphics.renderOutline(x, y, width, height, color.toInt())
+            graphics.outline(x, y, width, height, color.toInt())
         }
 
         fun padding(padding: Insets, surface: Surface) = Surface { graphics, x, y, width, height ->
@@ -42,7 +42,7 @@ fun interface Surface {
         }
 
         fun texture(
-            identifier: ResourceLocation,
+            identifier: Identifier,
             textureWidth: Int = 256,
             textureHeight: Int = 256,
             u: Float = 0f,

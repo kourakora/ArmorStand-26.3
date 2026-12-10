@@ -30,6 +30,7 @@
     "armorstand.debug_database.executed": "执行完毕，已更新 %d 行，耗时：%s",
     "armorstand.debug_database.queried_time": "耗时: %s",
     "armorstand.name": "盔甲架",
+    "key.category.armorstand.armorstand": "盔甲架",
     "armorstand.keybinding.config": "打开配置",
     "armorstand.keybinding.animation": "设置动画",
     "armorstand.keybinding.model_switch": "切换模型",

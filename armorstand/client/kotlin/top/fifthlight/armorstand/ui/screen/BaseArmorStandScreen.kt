@@ -12,6 +12,6 @@ abstract class BaseArmorStandScreen<T: BaseArmorStandScreen<T>>(
         get() = super.minecraft ?: Minecraft.getInstance()
 
     override fun onClose() {
-        currentMinecraft.setScreen(parent)
+        currentMinecraft.gui.setScreen(parent)
     }
 }

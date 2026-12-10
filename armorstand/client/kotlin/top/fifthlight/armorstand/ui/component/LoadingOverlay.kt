@@ -1,12 +1,12 @@
 package top.fifthlight.armorstand.ui.component
 
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Renderable
 import net.minecraft.client.gui.layouts.Layout
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.renderer.RenderPipelines
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import java.util.function.Consumer
 
 class LoadingOverlay<T>(
@@ -14,7 +14,7 @@ class LoadingOverlay<T>(
     var loading: Boolean = true,
 ) : Layout by inner, ResizableLayout by inner, Renderable where T: Layout, T: ResizableLayout {
     companion object {
-        private val LOADING_ICON: ResourceLocation = ResourceLocation.fromNamespaceAndPath("armorstand", "loading")
+        private val LOADING_ICON: Identifier = Identifier.fromNamespaceAndPath("armorstand", "loading")
         private const val ICON_WIDTH = 32
         private const val ICON_HEIGHT = 32
     }
@@ -27,8 +27,8 @@ class LoadingOverlay<T>(
 
     override fun setPosition(x: Int, y: Int) = inner.setPosition(x, y)
 
-    override fun render(
-        context: GuiGraphics,
+    override fun extractRenderState(
+        context: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         deltaTicks: Float,
