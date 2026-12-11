@@ -9,9 +9,11 @@
       "ArmorFeatureRendererMixin",
       "CameraMixin",
       "EntityRenderDispatcherMixin",
+      "FrustumMixin",
       "GuiMixin",
       "MouseHandlerMixin",
       "ItemInHandLayerMixin",
+      "LevelExtractorMixin",
       "PlayerEntityRenderStateMixin",
       "PlayerModelMixin",
       "PlayerRendererMixin"

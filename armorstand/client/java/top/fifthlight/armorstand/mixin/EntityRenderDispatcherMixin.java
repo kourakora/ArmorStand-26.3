@@ -1,11 +1,16 @@
 package top.fifthlight.armorstand.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import top.fifthlight.armorstand.PlayerRenderer;
 import top.fifthlight.armorstand.config.ConfigHolder;
 import top.fifthlight.armorstand.extension.internal.PlayerRenderStateExtInternal;
 
@@ -31,6 +36,20 @@ public class EntityRenderDispatcherMixin {
         }
     }
 
-    // 26.3: the shouldRender part (draw yourself while the camera of the model is chosen) is moved to
-    // the step for the camera of the model (4b2), together with CameraMixin.
+    // While a camera of the model is in use, yourself always passes this check (the culling frustum may not
+    // hold you). 26.3: shouldRender got one more argument (partialTicks). The game still checks after this that
+    // the section you stand in is ready and visible (LevelExtractor.isEntityVisible), as 1.21.8 did.
+    // Only when the camera is really in use (not just a number left chosen), so that it stops with the model.
+    @ModifyReturnValue(method = "shouldRender", at = @At("RETURN"))
+    public boolean shouldRenderer(boolean original, Entity entity, Frustum frustum, double camX, double camY, double camZ, float partialTicks) {
+        if (PlayerRenderer.getCurrentCameraTransform() == null) {
+            return original;
+        }
+        var client = Minecraft.getInstance();
+        if (client.player == entity) {
+            return true;
+        } else {
+            return original;
+        }
+    }
 }

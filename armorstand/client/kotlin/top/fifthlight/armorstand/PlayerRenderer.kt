@@ -36,7 +36,14 @@ object PlayerRenderer {
     @JvmStatic
     fun getCurrentCameraTransform(): CameraTransform? {
         cameraTransform?.let { return it }
-        val entry = ModelInstanceManager.getSelfItem(load = false) ?: return null
+        val entry = ModelInstanceManager.getSelfItem(load = false) ?: run {
+            // VRMC (Migration 4b2): no model for yourself any more (taken off in the settings). Forget the cameras
+            // of the old model, so the button and the choice do not stay behind.
+            prevModelItem = WeakReference(null)
+            selectedCameraIndex.value = null
+            _totalCameras.value = listOf()
+            return null
+        }
         if (prevModelItem.get() != entry) {
             selectedCameraIndex.value = null
             if (entry is ModelInstanceManager.ModelInstanceItem.Model) {
@@ -56,6 +63,41 @@ object PlayerRenderer {
         } ?: run {
             selectedCameraIndex.value = null
             null
+        }
+    }
+
+    // The projection of the camera of the model, with the numbers that CameraTransform.getMatrix uses.
+    // 26.3: the level is drawn with reversed depth (near = 1, far = 0): the game's Projection makes it by
+    // swapping near and far (reversedDepth = true). Culling keeps the usual order (reversedDepth = false), like
+    // the game's createProjectionMatrixForCulling. Both ask the device whether depth goes from 0 to 1 (Vulkan)
+    // or -1 to 1 (OpenGL); CameraTransform.getMatrix cannot be told this, so it is not used here.
+    @JvmStatic
+    fun getCameraProjectionMatrix(
+        transform: CameraTransform,
+        dest: Matrix4f,
+        aspectRatio: Float,
+        farPlaneDistance: Float,
+        zZeroToOne: Boolean,
+        reversedDepth: Boolean,
+    ): Matrix4f? {
+        val (zNear, zFar) = when (transform) {
+            is CameraTransform.MMD -> 0.05f to farPlaneDistance
+            is CameraTransform.Perspective -> transform.znear to (transform.zfar ?: farPlaneDistance)
+            is CameraTransform.Orthographic -> transform.znear to transform.zfar
+            // Other kinds are not made by BlazeRod; null = keep the game's projection
+            else -> return null
+        }
+        val first = if (reversedDepth) zFar else zNear
+        val second = if (reversedDepth) zNear else zFar
+        return when (transform) {
+            is CameraTransform.MMD -> dest.setPerspective(transform.fov, aspectRatio, first, second, zZeroToOne)
+            is CameraTransform.Perspective -> dest.setPerspective(transform.yfov, aspectRatio, first, second, zZeroToOne)
+            is CameraTransform.Orthographic -> {
+                val xmag = transform.ymag * aspectRatio
+                dest.setOrtho(-xmag, xmag, -transform.ymag, transform.ymag, first, second, zZeroToOne)
+            }
+
+            else -> null
         }
     }
 
