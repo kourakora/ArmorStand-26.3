@@ -48,6 +48,7 @@ kt_merge_library(
         "//game/26.3:game_client",
         "//game/26.3:iris_named",
         "@maven//:org_slf4j_slf4j_api",
+        "@maven_fabric_26_3//:net_fabricmc_fabric_api_fabric_rendering_v1",
         "@maven_fabric_26_3//:net_fabricmc_fabric_loader",
     ],
 )
