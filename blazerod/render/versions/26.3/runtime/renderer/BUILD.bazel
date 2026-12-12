@@ -29,5 +29,6 @@ kt_merge_library(
         "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
         "@maven//:org_joml_joml",
         "@maven//:org_lwjgl_lwjgl",
+        "@maven//:org_slf4j_slf4j_api",
     ],
 )

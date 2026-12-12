@@ -57,6 +57,10 @@ abstract class RendererImpl<R : RendererImpl<R, T>, T : Renderer.Type<R, T>> : R
     companion object {
         @JvmStatic
         @ActualConstructor
+        fun createVertexShaderTransform() = VertexShaderTransformRenderer.create()
+
+        @JvmStatic
+        @ActualConstructor
         fun createCpuTransform() = CpuTransformRenderer.create()
     }
 }
@@ -68,8 +72,12 @@ object RendererTypeHolderImpl : RendererTypeHolder {
     fun of(): RendererTypeHolder = this
 
     override val types = listOf(
+        VertexShaderTransformRenderer.Type,
         CpuTransformRenderer.Type,
     )
+
+    override val vertexShaderTransform: Renderer.Type<*, *>
+        get() = VertexShaderTransformRenderer.Type
 
     override val cpuTransform: Renderer.Type<*, *>
         get() = CpuTransformRenderer.Type

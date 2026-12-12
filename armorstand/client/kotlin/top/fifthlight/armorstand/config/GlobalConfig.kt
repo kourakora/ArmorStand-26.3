@@ -35,8 +35,9 @@ data class GlobalConfig(
     val heldItemRotY: Float = 0f,
     val heldItemRotZ: Float = 0f,
     val thirdPersonDistanceScale: Float = 1f,
-    // 26.3: only the CPU way exists for now (the GPU ways come back later), so the default is CPU
-    val renderer: RendererKey = RendererKey.CPU_TRANSFORM,
+    // 26.3: the GPU way (vertex shader) came back in 引っ越し⑥, so the default is the same as 1.21.8 again.
+    // When it is not available, RendererKey.effective falls back to the CPU way.
+    val renderer: RendererKey = RendererKey.VERTEX_SHADER_TRANSFORM,
     val vmcUdpPort: Int = 9000,
 ) {
     companion object {
@@ -44,8 +45,8 @@ data class GlobalConfig(
     }
 
     // TODO: get from list, not hard coded
-    // 26.3: the vertex shader and compute shader ways are not built yet (type is null). The keys stay,
-    // so that a config file written by 1.21.8 ("vertex" or "compute") can still be read.
+    // 26.3: the compute shader way is not built yet (type is null). The key stays,
+    // so that a config file written by 1.21.8 ("compute") can still be read.
     @Serializable
     enum class RendererKey(
         val nameKey: String,
@@ -54,7 +55,7 @@ data class GlobalConfig(
         @SerialName("vertex")
         VERTEX_SHADER_TRANSFORM(
             nameKey = "armorstand.renderer.vertex_shader_transform",
-            type = null,
+            type = RendererTypeHolder.vertexShaderTransform,
         ),
 
         @SerialName("cpu")

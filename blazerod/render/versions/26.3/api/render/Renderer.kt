@@ -26,6 +26,7 @@ interface Renderer<R : Renderer<R, T>, T : Renderer.Type<R, T>> : AutoCloseable 
 
     @ExpectFactory
     interface Factory {
+        fun createVertexShaderTransform(): Renderer<*, *>
         fun createCpuTransform(): Renderer<*, *>
     }
 }
@@ -33,6 +34,8 @@ interface Renderer<R : Renderer<R, T>, T : Renderer.Type<R, T>> : AutoCloseable 
 interface RendererTypeHolder {
     val types: List<Renderer.Type<*, *>>
 
+    // 26.3: the GPU path (vertex shader) came back in 引っ越し⑥. The compute shader way is not built.
+    val vertexShaderTransform: Renderer.Type<*, *>
     val cpuTransform: Renderer.Type<*, *>
 
     @ExpectFactory
