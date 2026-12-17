@@ -415,7 +415,8 @@ object PlayerRenderer {
         }
 
         val time = (System.nanoTime() - startNanoTime).toFloat() / NANOSECONDS_PER_SECOND.toFloat()
-        controller.apply(uuid, instance, vanillaState)
+        // VRMC 変更7d: 一人称の自分は、弓を引くときにキャラをカメラの向きへ回す
+        controller.apply(uuid, instance, vanillaState, if (firstPersonSelf) cameraYaw else null)
         instance.lodDistance = matrixStack.last().pose().getTranslation(Vector3f()).length()
         instance.updateRenderData(time)
 

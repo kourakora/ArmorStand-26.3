@@ -102,6 +102,8 @@ sealed interface ModelController {
         uuid: UUID,
         instance: ModelInstance,
         renderState: AvatarRenderState,
+        // VRMC 変更7d: 一人称の自分を描くときだけ、カメラの左右の向き（度）。ほかは null
+        firstPersonViewYaw: Float?,
     )
 
     private class JointItem(
@@ -162,7 +164,7 @@ sealed interface ModelController {
             renderState: AvatarRenderState,
         ) = Unit
 
-        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState) {
+        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState, firstPersonViewYaw: Float?) {
             val bedOrientation = renderState.bedOrientation
             val bodyYaw = if (renderState.hasPose(Pose.SLEEPING) && bedOrientation != null) {
                 when (bedOrientation) {
@@ -213,7 +215,7 @@ sealed interface ModelController {
             renderState.animationPendingValues = animationInstance.update(context, animationState)
         }
 
-        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState) {
+        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState, firstPersonViewYaw: Float?) {
             renderState.animationPendingValues?.let {
                 animationInstance.apply(instance, it)
                 renderState.animationPendingValues = null
@@ -339,6 +341,8 @@ sealed interface ModelController {
             val actionPendingValues: AnimationItemPendingValues?,
             val actionArm: HumanoidArm?,
             val actionBothArms: Boolean = false,
+            // VRMC 変更7d: このフレームはキャラを見ている向きへ回す（弓・クロスボウを両腕で引いている）
+            val faceView: Boolean = false,
         ) : AnimationItemPendingValues
 
         private var playState: PlayState = PlayState.Idle
@@ -351,6 +355,13 @@ sealed interface ModelController {
         private var actionBothArms: Boolean = false
         private var lastUsingItem: Boolean = false
         private var lastHandSwinging: Boolean = false
+
+        // VRMC 変更7d: キャラの左右の向き（度）を、本体の体の向きと見ている向きの間で切りかえるとき、
+        // 前に描いた向きから少しずつ移す。プレイヤー本体の値（yBodyRot など）は変えない
+        private var faceViewLast: Boolean = false
+        private var lastDrawnBodyYaw: Float? = null
+        private var bodyYawBlendFrom: Float = 0f
+        private var bodyYawBlendStart: Long = 0L
 
         private var reset = false
 
@@ -382,6 +393,9 @@ sealed interface ModelController {
         private var bothArmsUpperBodyMask: BooleanArray = BooleanArray(0)
 
         companion object {
+            // VRMC 変更7d: 体の向きを切りかえるときに移す時間（0.15 秒）
+            private const val FACE_VIEW_BLEND_NANOS = 150_000_000f
+
             // VRMC 変更7: 使っている間（using）、反対の腕（引き手）にもモーションを当てるアイテム
             private val bothArmsUsingItems = setOf(
                 net.minecraft.resources.Identifier.withDefaultNamespace("bow"),
@@ -682,13 +696,17 @@ sealed interface ModelController {
                 actionPendingValues = actionPending,
                 actionArm = currentActionArm,
                 actionBothArms = actionBothArms,
+                // VRMC 変更7d: 乗っているとき（体の向きは乗り物が決める）・さかさま（名前が Dinnerbone など）・
+                // エリトラで飛ぶ・泳ぐ・激流のトライデントで回るとき（体が進む向きに倒れる）は回さない
+                faceView = actionBothArms && !player.isPassenger && !renderState.isUpsideDown &&
+                    !player.isFallFlying && !player.isVisuallySwimming && !player.isAutoSpinAttack,
             )
 
             lastUsingItem = player.isUsingItem
             lastHandSwinging = renderState.swinging
         }
 
-        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState) {
+        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState, firstPersonViewYaw: Float?) {
             if (reset) {
                 instance.clearTransform()
                 reset = false
@@ -714,6 +732,8 @@ sealed interface ModelController {
                 actionResetPending = false
             }
             val pending = renderState.animationPendingValues
+            // VRMC 変更7d: 下で animationPendingValues を空にする前に取っておく
+            val faceView = (pending as? LayeredPendingValues)?.faceView ?: false
             when (pending) {
                 is LayeredPendingValues -> {
                     pending.baseItem.apply(instance, pending.basePendingValues)
@@ -744,6 +764,36 @@ sealed interface ModelController {
                 }
             }
 
+            // VRMC 変更7d: 弓・クロスボウを両腕で引いている間は、キャラ（と手の持ち物）を見ている向きへ回す。
+            // ArmorStand はキャラを体の向き（bodyRot）で回し、頭の骨だけを見ている向きにする。本体の体は、止まっていると
+            // 頭が50°をこえて回るまで回らず、横歩きでは歩く向きを向くので、体に付いた弓が見ている向きからずれる
+            // （バニラの腕は頭の向きを足すのでずれない）。見ている向きは、一人称の自分ならカメラの向き（マウスにすぐ合う）、
+            // ほかは頭の向き（bodyRot + yRot）。描く向きだけを変え、renderState とプレイヤー本体の値は変えない
+            // （バニラのよろい・マントなどは今までどおり本体の体の向き）。切りかえ（引きはじめ・放したあと）は 0.15 秒で移す
+            val vanillaBodyYaw = renderState.bodyRot
+            val viewYaw = firstPersonViewYaw ?: (renderState.bodyRot + renderState.yRot)
+            val targetBodyYaw = if (faceView) viewYaw else vanillaBodyYaw
+            val now = System.nanoTime()
+            if (faceView != faceViewLast) {
+                faceViewLast = faceView
+                val previousDrawn = lastDrawnBodyYaw
+                bodyYawBlendFrom = if (previousDrawn != null) Mth.wrapDegrees(previousDrawn - targetBodyYaw) else 0f
+                bodyYawBlendStart = now
+            }
+            val blendProgress = ((now - bodyYawBlendStart).toFloat() / FACE_VIEW_BLEND_NANOS).coerceIn(0f, 1f)
+            val blendRemain = 1f - blendProgress * blendProgress * (3f - 2f * blendProgress)
+            val drawnBodyYaw: Float
+            val drawnHeadYaw: Float
+            if (!faceView && blendRemain <= 0f) {
+                // ふだん（引いていない・移し終わった）は、今までと同じ値をそのまま使う
+                drawnBodyYaw = vanillaBodyYaw
+                drawnHeadYaw = renderState.yRot
+            } else {
+                drawnBodyYaw = targetBodyYaw + bodyYawBlendFrom * blendRemain
+                drawnHeadYaw = Mth.wrapDegrees(renderState.bodyRot + renderState.yRot - drawnBodyYaw)
+            }
+            lastDrawnBodyYaw = drawnBodyYaw
+
             val bedOrientation = renderState.bedOrientation
             val bodyYaw = if (renderState.hasPose(Pose.SLEEPING) && bedOrientation != null) {
                 when (bedOrientation) {
@@ -754,10 +804,10 @@ sealed interface ModelController {
                     else -> 0f
                 }
             } else {
-                Mth.PI - renderState.bodyRot.toRadians()
+                Mth.PI - drawnBodyYaw.toRadians()
             }
 
-            val headYaw = -renderState.yRot.toRadians()
+            val headYaw = -drawnHeadYaw.toRadians()
             val headPitch = -renderState.xRot.toRadians()
             instance.setTransformDecomposed(instance.scene.rootNode.nodeIndex, TransformId.RELATIVE_ANIMATION) {
                 rotation.rotationY(bodyYaw)
@@ -784,7 +834,7 @@ sealed interface ModelController {
 
         override fun update(uuid: UUID, player: AbstractClientPlayer, renderState: AvatarRenderState) = Unit
 
-        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState) {
+        override fun apply(uuid: UUID, instance: ModelInstance, renderState: AvatarRenderState, firstPersonViewYaw: Float?) {
             val state = VmcMarionetteManager.getState() ?: return
             state.rootTransform?.let {
                 instance.setTransformDecomposed(scene.rootNode.nodeIndex, TransformId.ABSOLUTE) {
