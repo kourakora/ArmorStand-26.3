@@ -7,6 +7,8 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -57,5 +59,21 @@ public abstract class PlayerModelMixin {
             return original.call(instance, state, showBody, translucent, showOutline);
         }
         return null;
+    }
+
+    // VRMC 変更7: 一人称の自分は、バニラの体につく物（よろい・マント・エリトラ・頭の飾り・肩のオウム・
+    // 刺さった矢など、LivingEntityRenderer の layers）を描かない。バニラの体の形のまま、カメラのまわりに出るため。
+    // 三人称・ほかの人は今までどおり
+    @WrapOperation(
+            method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/EntityRenderState;FF)V")
+    )
+    private void armorstand$hideLayersInFirstPerson(RenderLayer<?, ?> layer, PoseStack poseStack, SubmitNodeCollector collector,
+                                                    int lightCoords, EntityRenderState state, float yRot, float xRot,
+                                                    Operation<Void> original) {
+        if (state instanceof AvatarRenderState && ((PlayerRenderStateExtInternal) state).armorstand$isFirstPersonSelf()) {
+            return;
+        }
+        original.call(layer, poseStack, collector, lightCoords, state, yRot, xRot);
     }
 }

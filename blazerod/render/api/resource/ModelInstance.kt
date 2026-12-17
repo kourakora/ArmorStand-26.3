@@ -30,6 +30,15 @@ interface ModelInstance : RefCount {
 
     fun updateRenderData(time: Float)
 
+    /**
+     * VRMC 変更7（一人称でキャラの腕を見せる）: この骨と、その下の骨（髪・帽子など）に付いた頂点を、
+     * 描くときだけその骨の場所の1点につぶす。骨の動き・物理は変えない。null で元にもどす。
+     * 次の updateRenderData から効く。
+     */
+    var collapsedNodeIndex: Int?
+        get() = null
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
     fun createRenderTask(
         modelMatrix: Matrix4fc,
         light: Int,

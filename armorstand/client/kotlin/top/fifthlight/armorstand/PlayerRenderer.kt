@@ -3,15 +3,20 @@ package top.fifthlight.armorstand
 import com.mojang.blaze3d.vertex.PoseStack
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import net.minecraft.client.Minecraft
 import net.minecraft.client.player.AbstractClientPlayer
+import net.minecraft.client.player.FirstPersonHandsAndItems
 import net.minecraft.client.renderer.SubmitNodeCollector
 import net.minecraft.client.renderer.entity.state.AvatarRenderState
 import net.minecraft.client.renderer.item.ItemStackRenderState
+import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.HumanoidArm
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import top.fifthlight.armorstand.config.ConfigHolder
+import top.fifthlight.armorstand.extension.internal.PlayerRenderStateExtInternal
 import top.fifthlight.armorstand.state.ModelInstanceManager
 import top.fifthlight.armorstand.util.RendererManager
 import top.fifthlight.blazerod.model.Camera
@@ -103,6 +108,84 @@ object PlayerRenderer {
 
     fun startRenderWorld() {
         renderingWorld = true
+    }
+
+    // VRMC 変更7: 一人称でも自分のキャラを描くか。LevelExtractorMixin（自分を取り出す）・GameRendererMixin
+    // （バニラの腕を止める）が使う。モデルのカメラを使っている間・観戦モード・寝ているときは、いつもどおり
+    @JvmStatic
+    fun shouldRenderFirstPersonModel(entity: Entity?): Boolean {
+        val client = Minecraft.getInstance()
+        val player = client.player ?: return false
+        if (entity == null || entity !== player) {
+            return false
+        }
+        if (!ConfigHolder.config.value.firstPersonModel) {
+            return false
+        }
+        if (!client.options.cameraType.isFirstPerson || player.isSpectator || player.isSleeping) {
+            return false
+        }
+        // 望遠鏡をのぞいている間は、本体どおり腕も体も出さない（のぞき穴の画面だけ）
+        if (player.isScoping) {
+            return false
+        }
+        if (getCurrentCameraTransform() != null) {
+            return false
+        }
+        // load = true：一人称のまま起動したときは、自分の体を取り出す前にここでモデルの読みこみを始める
+        // （ふだんは自分の体を取り出したとき〈PlayerRendererMixin〉に始まるので、一人称のままだと始まらない）。
+        // 読みこみ中・失敗のときは false＝今までどおり（バニラの腕のまま）
+        val item = ModelInstanceManager.getSelfItem(load = true) as? ModelInstanceManager.ModelInstanceItem.Model
+            ?: return false
+        // 頭と両手の骨がそろっているモデルだけ一人称で体を出す（頭が無いと顔がカメラの前に出る・
+        // 片手が無いとバニラの腕と持ち物が二重になるため）。足りないモデルは今までどおり
+        val tags = item.instance.scene.humanoidTagMap
+        return tags[HumanoidTag.HEAD] != null &&
+            tags[HumanoidTag.LEFT_HAND] != null &&
+            tags[HumanoidTag.RIGHT_HAND] != null
+    }
+
+    // VRMC 変更7: このフレームで、一人称の自分のキャラを本当に描いたか（両手の骨があるときだけ true）。
+    // 体を描く（LevelRenderer.render の中）のは、バニラの腕を描く（GameRenderer.renderItemInHand）より前。
+    // LevelExtractorMixin が毎フレームの取り出しの初めに false にもどし、GameRendererMixin が見る
+    private var firstPersonModelDrawn = false
+
+    @JvmStatic
+    fun resetFirstPersonModelDrawn() {
+        firstPersonModelDrawn = false
+    }
+
+    @JvmStatic
+    fun isFirstPersonModelDrawn(): Boolean = firstPersonModelDrawn
+
+    private val eyeMatrix = Matrix4f()
+    private val eyePosition = Vector3f()
+    private val eyePositionOther = Vector3f()
+
+    // VRMC 変更7: キャラの目が、カメラ（いつもの目の高さ）と同じ高さになるように、体を上下に動かす量。
+    // 目は「左目」「右目」の骨のまんなか。無いモデルは「頭」の骨。pose はカメラから見た体の足もと（回転なし）
+    private fun firstPersonLift(instance: ModelInstance, pose: Matrix4f): Float? {
+        val nodeNameMap = instance.scene.nodeNameMap
+        val leftEye = nodeNameMap["左目"]
+        val rightEye = nodeNameMap["右目"]
+        if (leftEye != null && rightEye != null) {
+            instance.copyNodeWorldTransform(leftEye.nodeIndex, eyeMatrix)
+            eyeMatrix.getTranslation(eyePosition)
+            instance.copyNodeWorldTransform(rightEye.nodeIndex, eyeMatrix)
+            eyeMatrix.getTranslation(eyePositionOther)
+            eyePosition.add(eyePositionOther).mul(0.5f)
+        } else {
+            val head = instance.scene.humanoidTagMap[HumanoidTag.HEAD] ?: return null
+            instance.copyNodeWorldTransform(head.nodeIndex, eyeMatrix)
+            eyeMatrix.getTranslation(eyePosition)
+        }
+        // モデルの中の場所 → 体の足もとから見た場所（描くときと同じ：modelScale と renderTransform）
+        eyeMatrix.set(pose)
+        eyeMatrix.scale(ConfigHolder.config.value.modelScale)
+        instance.scene.renderTransform?.applyOnMatrix(eyeMatrix)
+        eyeMatrix.transformPosition(eyePosition)
+        // カメラはこの座標の原点（一人称ではカメラ＝いつもの目の場所）。目を高さ 0 に持ってくる
+        return -eyePosition.y
     }
 
     private val matrix = Matrix4f()
@@ -235,6 +318,15 @@ object PlayerRenderer {
         val controller = entry.controller
         val instance = entry.instance
 
+        // VRMC 変更7: 世界の中の一人称の自分だけ、頭（と、その下の髪・帽子）をつぶして描く。
+        // インベントリの画面などで描くときは false なので、頭はもどる
+        val firstPersonSelf = (vanillaState as PlayerRenderStateExtInternal).`armorstand$isFirstPersonSelf`()
+        instance.collapsedNodeIndex = if (firstPersonSelf) {
+            instance.scene.humanoidTagMap[HumanoidTag.HEAD]?.nodeIndex
+        } else {
+            null
+        }
+
         val time = (System.nanoTime() - startNanoTime).toFloat() / NANOSECONDS_PER_SECOND.toFloat()
         controller.apply(uuid, instance, vanillaState)
         instance.lodDistance = matrixStack.last().pose().getTranslation(Vector3f()).length()
@@ -243,6 +335,13 @@ object PlayerRenderer {
         val backupItem = matrixStack.last().copy()
         matrixStack.popPose()
         matrixStack.pushPose()
+
+        // VRMC 変更7: 一人称の自分は、キャラの目がカメラの高さに来るように体ごと上下に動かす（持ち物もいっしょに）
+        if (firstPersonSelf) {
+            firstPersonLift(instance, matrixStack.last().pose())?.let { lift ->
+                matrixStack.translate(0f, lift, 0f)
+            }
+        }
 
         if (ArmorStandClient.instance.debugBone) {
             instance.debugRender(matrixStack.last().pose(), collector, time)
@@ -261,7 +360,26 @@ object PlayerRenderer {
             )
             task.release()
 
-            renderHeldItem(
+            // VRMC 変更7: 両手の骨があれば、持ち物はキャラの手に出せる＝バニラの腕を止めてよい
+            if (firstPersonSelf) {
+                val tags = instance.scene.humanoidTagMap
+                firstPersonModelDrawn = tags[HumanoidTag.LEFT_HAND] != null && tags[HumanoidTag.RIGHT_HAND] != null
+            }
+
+            // VRMC 変更7: 一人称の自分は、本体の一人称と同じ決まりで持ち物を出す
+            // （弓・クロスボウを引いている間は、使っている手の持ち物だけ。引き手に剣などを残さない）
+            var showRightItem = true
+            var showLeftItem = true
+            if (firstPersonSelf) {
+                Minecraft.getInstance().player?.let { player ->
+                    val selection = FirstPersonHandsAndItems.evaluateWhichHandsToRender(player)
+                    val mainIsRight = player.mainArm == HumanoidArm.RIGHT
+                    showRightItem = if (mainIsRight) selection.renderMainHand else selection.renderOffHand
+                    showLeftItem = if (mainIsRight) selection.renderOffHand else selection.renderMainHand
+                }
+            }
+
+            if (showRightItem) renderHeldItem(
                 instance = instance,
                 itemState = vanillaState.rightHandItemState,
                 tag = HumanoidTag.RIGHT_HAND,
@@ -271,7 +389,7 @@ object PlayerRenderer {
                 overlay = overlay,
                 outlineColor = vanillaState.outlineColor,
             )
-            renderHeldItem(
+            if (showLeftItem) renderHeldItem(
                 instance = instance,
                 itemState = vanillaState.leftHandItemState,
                 tag = HumanoidTag.LEFT_HAND,

@@ -18,6 +18,19 @@ public abstract class PlayerEntityRenderStateMixin implements PlayerRenderStateE
     @Unique
     private AnimationItemPendingValues armorstand$animationPendingValues;
 
+    @Unique
+    private boolean armorstand$firstPersonSelf;
+
+    @Override
+    public void armorstand$setFirstPersonSelf(boolean firstPersonSelf) {
+        this.armorstand$firstPersonSelf = firstPersonSelf;
+    }
+
+    @Override
+    public boolean armorstand$isFirstPersonSelf() {
+        return armorstand$firstPersonSelf;
+    }
+
     @Override
     public void armorstand$setUuid(UUID uuid) {
         this.armorstand$uuid = uuid;

@@ -36,6 +36,15 @@ class RenderSkinBuffer(
         normalMatrix.get(basePos + MAT4X4_SIZE, buffer)
     }
 
+    // VRMC 変更7: 頂点の位置と法線に別の行列を使う（頭をつぶすとき、法線はつぶす前の骨の行列で計算する。
+    // つぶした行列〈0.0001 倍〉から法線の行列を作ると、逆行列で 1万倍になり、首まわりの明るさが変わるため）
+    fun setMatrix(index: Int, src: Matrix4fc, normalSrc: Matrix4fc) {
+        val basePos = index * 2 * MAT4X4_SIZE
+        src.get(basePos, buffer)
+        normalSrc.normal(normalMatrix)
+        normalMatrix.get(basePos + MAT4X4_SIZE, buffer)
+    }
+
     fun getPositionMatrix(index: Int, dest: Matrix4f) {
         dest.set(index * 2 * MAT4X4_SIZE, buffer)
     }

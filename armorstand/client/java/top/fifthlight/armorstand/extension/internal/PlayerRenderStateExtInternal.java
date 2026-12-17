@@ -14,4 +14,9 @@ public interface PlayerRenderStateExtInternal {
 
     @Nullable
     AnimationItemPendingValues armorstand$getAnimationPendingValues();
+
+    // VRMC 変更7: 世界を描くときに、一人称（カメラが体から離れていない）の自分として取り出された state か
+    void armorstand$setFirstPersonSelf(boolean firstPersonSelf);
+
+    boolean armorstand$isFirstPersonSelf();
 }

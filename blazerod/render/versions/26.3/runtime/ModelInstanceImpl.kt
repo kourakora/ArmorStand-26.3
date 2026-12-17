@@ -44,6 +44,31 @@ class ModelInstanceImpl(
 
     override var lodDistance: Float = 0f
 
+    // VRMC 変更7: つぶす骨の木（自分と、その下の骨すべて）。変わったら次の updateRenderData で骨の行列を作りなおす
+    override var collapsedNodeIndex: Int? = null
+        set(value) {
+            val checked = value?.takeIf { it in scene.nodes.indices }
+            if (field == checked) {
+                return
+            }
+            field = checked
+            collapsedNodeMask = checked?.let { rootIndex ->
+                BooleanArray(scene.nodes.size).also { mask ->
+                    val stack = ArrayDeque<RenderNodeImpl>()
+                    stack.addLast(scene.nodes[rootIndex])
+                    while (stack.isNotEmpty()) {
+                        val node = stack.removeLast()
+                        mask[node.nodeIndex] = true
+                        node.children.forEach { stack.addLast(it) }
+                    }
+                }
+            }
+            modelData.forceRenderDataUpdate = true
+        }
+
+    internal var collapsedNodeMask: BooleanArray? = null
+        private set
+
     val modelData = ModelData(scene)
     
     internal val physicsData = if (PhysicsInterface.isPhysicsAvailable && scene.attachments[PhysicsScene::class.java] != null) {
@@ -177,6 +202,9 @@ class ModelInstanceImpl(
     class ModelData(scene: RenderSceneImpl) : AutoCloseable {
         var undirtyNodeCount = 0
         var undirtyCameraCount = 0
+
+        // VRMC 変更7: 骨が1つも動いていなくても、次の updateRenderData で骨の行列（RenderDataUpdate）を作りなおす
+        var forceRenderDataUpdate = false
 
         val transformMaps = scene.nodes.mapToArray { node ->
             TransformMap(node.absoluteTransform)

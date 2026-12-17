@@ -31,6 +31,9 @@ public class EntityRenderDispatcherMixin {
         }
         if (ConfigHolder.INSTANCE.getConfig().getValue().getHidePlayerShadow()) {
             return true;
+        } else if (stateInternal.armorstand$isFirstPersonSelf()) {
+            // VRMC 変更7: 一人称の自分の影は描かない（バニラの一人称と同じ）
+            return true;
         } else {
             return original.call(shadowPieces);
         }

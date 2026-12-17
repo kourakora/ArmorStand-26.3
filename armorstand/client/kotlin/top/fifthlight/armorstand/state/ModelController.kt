@@ -328,6 +328,8 @@ sealed interface ModelController {
         private data class ActionSelection(
             val item: AnimationItemInstance,
             val arm: HumanoidArm,
+            // VRMC 変更7: 両腕に当てる（弓・クロスボウを引く＝引き手も動かす）
+            val bothArms: Boolean = false,
         )
 
         private class LayeredPendingValues(
@@ -336,6 +338,7 @@ sealed interface ModelController {
             val actionItem: AnimationItemInstance?,
             val actionPendingValues: AnimationItemPendingValues?,
             val actionArm: HumanoidArm?,
+            val actionBothArms: Boolean = false,
         ) : AnimationItemPendingValues
 
         private var playState: PlayState = PlayState.Idle
@@ -345,17 +348,46 @@ sealed interface ModelController {
         private var actionItem: AnimationItemInstance? = null
         private var actionAnimationState: AnimationState? = null
         private var actionArm: HumanoidArm? = null
+        private var actionBothArms: Boolean = false
         private var lastUsingItem: Boolean = false
         private var lastHandSwinging: Boolean = false
 
         private var reset = false
 
+        // VRMC 変更7: 終わった手のモーションが当たっていた骨（マスク）の、アニメーションの動き（RELATIVE_ANIMATION）
+        // だけを次の apply でもとにもどす。全身を消す clearTransform（IK・物理も消える）は使わない
+        private var actionResetPending = false
+        private var actionResetArm: HumanoidArm? = null
+        private var actionResetBothArms = false
+
+        private fun markActionReset() {
+            val arm = actionArm ?: return
+            if (actionItem == null) {
+                return
+            }
+            if (actionResetPending && (actionResetArm != arm || actionResetBothArms != actionBothArms)) {
+                // apply の前に2回変わったとき：両方をふくむ「体＋両腕」でもどす
+                actionResetBothArms = true
+            } else {
+                actionResetBothArms = actionBothArms
+            }
+            actionResetArm = arm
+            actionResetPending = true
+        }
+
         private var upperBodyMaskNodeCount: Int = -1
         private var upperBodyMaskScene: RenderScene? = null
         private var leftUpperBodyMask: BooleanArray = BooleanArray(0)
         private var rightUpperBodyMask: BooleanArray = BooleanArray(0)
+        private var bothArmsUpperBodyMask: BooleanArray = BooleanArray(0)
 
         companion object {
+            // VRMC 変更7: 使っている間（using）、反対の腕（引き手）にもモーションを当てるアイテム
+            private val bothArmsUsingItems = setOf(
+                net.minecraft.resources.Identifier.withDefaultNamespace("bow"),
+                net.minecraft.resources.Identifier.withDefaultNamespace("crossbow"),
+            )
+
             private val horseEntityTypes = listOf(
                 EntityTypes.HORSE,
                 EntityTypes.DONKEY,
@@ -411,7 +443,7 @@ sealed interface ModelController {
                     arm = usedArm,
                     actionType = AnimationSet.ItemActiveKey.ActionType.USING,
                 ) ?: return null
-                return ActionSelection(item = itemActive, arm = usedArm)
+                return ActionSelection(item = itemActive, arm = usedArm, bothArms = itemId in bothArmsUsingItems)
             }
 
             if (renderState.swinging) {
@@ -520,10 +552,14 @@ sealed interface ModelController {
 
             leftUpperBodyMask = BooleanArray(nodeCount)
             rightUpperBodyMask = BooleanArray(nodeCount)
+            bothArmsUpperBodyMask = BooleanArray(nodeCount)
             leftUpperBodyMask.enableAll(torsoTags)
             rightUpperBodyMask.enableAll(torsoTags)
+            bothArmsUpperBodyMask.enableAll(torsoTags)
             leftUpperBodyMask.enableAll(leftArmTags)
             rightUpperBodyMask.enableAll(rightArmTags)
+            bothArmsUpperBodyMask.enableAll(leftArmTags)
+            bothArmsUpperBodyMask.enableAll(rightArmTags)
         }
 
         private fun getBaseState(
@@ -588,9 +624,14 @@ sealed interface ModelController {
 
             val actionSelection = getActionSelection(player, renderState)
             if (actionSelection == null) {
+                // VRMC 変更7: 手のモーション（弓など）が終わったら、そのモーションが当たっていた骨（引き手の手首など）の
+                // アニメーションの動きだけをもとにもどす。ふだんのモーション（idle など）が手首にキーを持たないと、
+                // 弓を引いた形のまま残るため
+                markActionReset()
                 actionItem = null
                 actionAnimationState = null
                 actionArm = null
+                actionBothArms = false
                 lastUsingItem = player.isUsingItem
                 lastHandSwinging = renderState.swinging
                 renderState.animationPendingValues = LayeredPendingValues(
@@ -606,9 +647,14 @@ sealed interface ModelController {
             val needRestartByEdge = (player.isUsingItem && !lastUsingItem) || (renderState.swinging && !lastHandSwinging)
 
             if (needRestartByEdge || actionSelection.item != actionItem || actionSelection.arm != actionArm) {
+                // VRMC 変更7: 別の手のモーションに変わるとき（弓→盾など）も、前のモーションが当たっていた骨をもとにもどす
+                if (actionSelection.item != actionItem || actionSelection.arm != actionArm) {
+                    markActionReset()
+                }
                 actionItem = actionSelection.item
                 actionAnimationState = actionSelection.item.createState(context)
                 actionArm = actionSelection.arm
+                actionBothArms = actionSelection.bothArms
             }
 
             val currentActionItem = actionItem
@@ -635,6 +681,7 @@ sealed interface ModelController {
                 actionItem = currentActionItem,
                 actionPendingValues = actionPending,
                 actionArm = currentActionArm,
+                actionBothArms = actionBothArms,
             )
 
             lastUsingItem = player.isUsingItem
@@ -646,13 +693,35 @@ sealed interface ModelController {
                 instance.clearTransform()
                 reset = false
             }
+            if (actionResetPending) {
+                ensureUpperBodyMasks(instance.scene)
+                val resetMask = if (actionResetBothArms) {
+                    bothArmsUpperBodyMask
+                } else if (actionResetArm == HumanoidArm.LEFT) {
+                    leftUpperBodyMask
+                } else {
+                    rightUpperBodyMask
+                }
+                for (nodeIndex in resetMask.indices) {
+                    if (resetMask[nodeIndex]) {
+                        instance.setTransformDecomposed(nodeIndex, TransformId.RELATIVE_ANIMATION) {
+                            translation.set(0f)
+                            rotation.identity()
+                            scale.set(1f)
+                        }
+                    }
+                }
+                actionResetPending = false
+            }
             val pending = renderState.animationPendingValues
             when (pending) {
                 is LayeredPendingValues -> {
                     pending.baseItem.apply(instance, pending.basePendingValues)
                     if (pending.actionItem != null && pending.actionPendingValues != null && pending.actionArm != null) {
                         ensureUpperBodyMasks(instance.scene)
-                        val mask = if (pending.actionArm == HumanoidArm.LEFT) {
+                        val mask = if (pending.actionBothArms) {
+                            bothArmsUpperBodyMask
+                        } else if (pending.actionArm == HumanoidArm.LEFT) {
                             leftUpperBodyMask
                         } else {
                             rightUpperBodyMask

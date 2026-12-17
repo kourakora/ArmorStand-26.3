@@ -309,6 +309,9 @@ class RenderSceneImpl(
     }
 
     fun updateRenderData(instance: ModelInstanceImpl, time: Float) {
+        // VRMC 変更7: つぶす骨が変わったときは、骨が動いていなくても骨の行列を作りなおす
+        val forceRenderData = instance.modelData.forceRenderDataUpdate
+        instance.modelData.forceRenderDataUpdate = false
         if (instance.modelData.undirtyNodeCount != nodes.size) {
             executePhase(instance, UpdatePhase.GlobalTransformPropagation)
             executePhase(instance, UpdatePhase.IkUpdate)
@@ -323,6 +326,8 @@ class RenderSceneImpl(
         } else if (instance.physicsData != null) {
             executePhase(instance, UpdatePhase.GlobalTransformPropagation)
             updatePhysics(instance, time)
+            executePhase(instance, UpdatePhase.RenderDataUpdate)
+        } else if (forceRenderData) {
             executePhase(instance, UpdatePhase.RenderDataUpdate)
         }
     }
