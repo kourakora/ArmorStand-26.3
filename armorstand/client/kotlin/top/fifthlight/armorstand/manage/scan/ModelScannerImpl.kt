@@ -172,10 +172,15 @@ class ModelScannerImpl(
                 scanSessionRepository.open()
 
                 Files.walkFileTree(modelDir, object : FileVisitor<Path> {
+                    // VRMC 変更8: models\items\ は持ち物の3Dモデルの置き場所。キャラの一覧に出さない
                     override fun preVisitDirectory(
                         dir: Path,
                         attrs: BasicFileAttributes,
-                    ) = FileVisitResult.CONTINUE
+                    ) = if (dir == modelDir.resolve("items")) {
+                        FileVisitResult.SKIP_SUBTREE
+                    } else {
+                        FileVisitResult.CONTINUE
+                    }
 
                     override fun visitFileFailed(
                         file: Path,

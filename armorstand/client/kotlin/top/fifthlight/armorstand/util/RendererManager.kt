@@ -4,6 +4,7 @@ import kotlinx.coroutines.launch
 import top.fifthlight.armorstand.ArmorStand
 import top.fifthlight.armorstand.config.ConfigHolder
 import top.fifthlight.armorstand.config.GlobalConfig
+import top.fifthlight.armorstand.state.HeldItemModelManager
 import top.fifthlight.armorstand.state.ModelInstanceManager
 import top.fifthlight.blazerod.render.version_1_21_8.api.render.Renderer
 import top.fifthlight.blazerod.render.version_1_21_8.api.render.RendererTypeHolder
@@ -58,6 +59,8 @@ object RendererManager : AutoCloseable {
         val oldRenderer = _currentRenderer
         if (oldRenderer != null) {
             ModelInstanceManager.cleanAll()
+            // VRMC 変更8: 持ち物の3Dモデルも、古い描く係の入れ物なので作りなおす
+            HeldItemModelManager.cleanAll()
             // Close the old renderer, so that its buffers and textures are given back
             oldRenderer.close()
         }

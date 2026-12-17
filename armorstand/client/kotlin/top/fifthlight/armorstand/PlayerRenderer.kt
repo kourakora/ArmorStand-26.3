@@ -11,12 +11,14 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState
 import net.minecraft.client.renderer.item.ItemStackRenderState
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.HumanoidArm
+import net.minecraft.world.item.ItemStack
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import top.fifthlight.armorstand.config.ConfigHolder
 import top.fifthlight.armorstand.extension.internal.PlayerRenderStateExtInternal
+import top.fifthlight.armorstand.state.HeldItemModelManager
 import top.fifthlight.armorstand.state.ModelInstanceManager
 import top.fifthlight.armorstand.util.RendererManager
 import top.fifthlight.blazerod.model.Camera
@@ -232,12 +234,16 @@ object PlayerRenderer {
     private val itemNormalMatrix = Matrix3f()
     private val restHandVec = Vector3f()
     private val restAlignRot = Quaternionf()
+    private val heldModelRot = Quaternionf()
+    private val heldModelPos = Vector3f()
 
     // 26.3: the held item is already resolved by the game in the render state (ItemStackRenderState,
     // with the third person display context of that arm). Hand it to the game's flow with submit.
     private fun renderHeldItem(
         instance: ModelInstance,
         itemState: ItemStackRenderState,
+        // VRMC 変更8: 持ち物そのもの（3Dモデルがあるかを item_model で調べる）
+        itemStack: ItemStack,
         tag: HumanoidTag,
         matrixStack: PoseStack,
         collector: SubmitNodeCollector,
@@ -245,7 +251,9 @@ object PlayerRenderer {
         overlay: Int,
         outlineColor: Int,
     ) {
-        if (itemState.isEmpty) {
+        // VRMC 変更8: 持ち物の3Dモデル（models\items\）があれば、リソースパックの絵が空でもそちらを描く
+        val heldModel = HeldItemModelManager.get(itemStack)
+        if (heldModel == null && itemState.isEmpty) {
             return
         }
 
@@ -310,6 +318,11 @@ object PlayerRenderer {
             handWorldRot.w,
         )
 
+        if (heldModel != null) {
+            renderHeldItemModel(heldModel, tag == HumanoidTag.LEFT_HAND, matrixStack, collector, light, overlay)
+            return
+        }
+
         matrixStack.pushPose()
         matrixStack.last().pose().mul(itemLocalMatrix)
         matrixStack.scale(config.heldItemScale, config.heldItemScale, config.heldItemScale)
@@ -317,6 +330,42 @@ object PlayerRenderer {
             itemNormalMatrix.set(matrixStack.last().pose()).invert().transpose()
         )
         itemState.submit(matrixStack, collector, light, overlay, outlineColor)
+        matrixStack.popPose()
+    }
+
+    // VRMC 変更8: 持ち物の3Dモデルを、手の持ち物の場所（itemLocalMatrix。手のひら・持ち物の向き）に描く。
+    // heldItemScale（0.9）はかけない＝モデルの 1 単位が 1 ブロック。.json の rotation・translation・scale をここで足す
+    private fun renderHeldItemModel(
+        model: HeldItemModelManager.Model,
+        leftHand: Boolean,
+        matrixStack: PoseStack,
+        collector: SubmitNodeCollector,
+        light: Int,
+        overlay: Int,
+    ) {
+        val t = model.transform
+        val sign = if (leftHand) -1f else 1f
+        fun rad(list: List<Float>, i: Int) = Math.toRadians((list.getOrNull(i) ?: 0f).toDouble()).toFloat()
+        matrixStack.pushPose()
+        matrixStack.last().pose().mul(itemLocalMatrix)
+        matrixStack.translate(
+            sign * (t.translation.getOrNull(0) ?: 0f),
+            t.translation.getOrNull(1) ?: 0f,
+            t.translation.getOrNull(2) ?: 0f,
+        )
+        matrixStack.rotate(heldModelRot.rotationXYZ(rad(t.rotation, 0), sign * rad(t.rotation, 1), sign * rad(t.rotation, 2)))
+        matrixStack.scale(t.scale, t.scale, t.scale)
+
+        val instance = model.instance
+        instance.lodDistance = matrixStack.last().pose().getTranslation(heldModelPos).length()
+        instance.updateRenderData((System.nanoTime() - startNanoTime).toFloat() / NANOSECONDS_PER_SECOND.toFloat())
+        val task = instance.createRenderTask(matrixStack.last().pose(), light, overlay)
+        RendererManager.currentRenderer.render(
+            collector = collector,
+            task = task,
+            scene = instance.scene,
+        )
+        task.release()
         matrixStack.popPose()
     }
 
@@ -422,6 +471,7 @@ object PlayerRenderer {
             if (showRightItem) renderHeldItem(
                 instance = instance,
                 itemState = vanillaState.rightHandItemState,
+                itemStack = vanillaState.rightHandItemStack,
                 tag = HumanoidTag.RIGHT_HAND,
                 matrixStack = matrixStack,
                 collector = collector,
@@ -432,6 +482,7 @@ object PlayerRenderer {
             if (showLeftItem) renderHeldItem(
                 instance = instance,
                 itemState = vanillaState.leftHandItemState,
+                itemStack = vanillaState.leftHandItemStack,
                 tag = HumanoidTag.LEFT_HAND,
                 matrixStack = matrixStack,
                 collector = collector,
