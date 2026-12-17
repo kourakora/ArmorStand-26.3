@@ -159,11 +159,45 @@ object PlayerRenderer {
     fun isFirstPersonModelDrawn(): Boolean = firstPersonModelDrawn
 
     private val eyeMatrix = Matrix4f()
+    private val firstPersonOffsetVec = Vector3f()
     private val eyePosition = Vector3f()
     private val eyePositionOther = Vector3f()
 
     // VRMC 変更7: キャラの目が、カメラ（いつもの目の高さ）と同じ高さになるように、体を上下に動かす量。
     // 目は「左目」「右目」の骨のまんなか。無いモデルは「頭」の骨。pose はカメラから見た体の足もと（回転なし）
+    // VRMC 変更7b: 横（x・z）は、頭の骨（首の上）をカメラの真下に合わせてから、見ている向きの後ろへ下げる。
+    // 結果は dest（体を動かす量。カメラから見た向き）に入れる
+    private val headPosition = Vector3f()
+
+    private fun firstPersonOffset(
+        instance: ModelInstance,
+        pose: Matrix4f,
+        lookYawDegrees: Float,
+        lookPitchDegrees: Float,
+        dest: Vector3f,
+    ): Vector3f? {
+        val lift = firstPersonLift(instance, pose) ?: return null
+        val head = instance.scene.humanoidTagMap[HumanoidTag.HEAD] ?: return null
+        instance.copyNodeWorldTransform(head.nodeIndex, eyeMatrix)
+        eyeMatrix.getTranslation(headPosition)
+        eyeMatrix.set(pose)
+        eyeMatrix.scale(ConfigHolder.config.value.modelScale)
+        instance.scene.renderTransform?.applyOnMatrix(eyeMatrix)
+        eyeMatrix.transformPosition(headPosition)
+        // 下げる量（ブロック）：いつもの分＋下を向いた分（真下で全部）。下を向くほど、首の穴や体の中が見えないように
+        val config = ConfigHolder.config.value
+        val pitch = Math.toRadians(lookPitchDegrees.toDouble()).toFloat()
+        val down = if (pitch > 0f) kotlin.math.sin(pitch) else 0f
+        val back = config.firstPersonBodyBack + config.firstPersonBodyBackDown * down
+        // マイクラの向き：yaw 0 は +z。前は (-sin, 0, cos)、後ろはその逆
+        val yaw = Math.toRadians(lookYawDegrees.toDouble()).toFloat()
+        return dest.set(
+            -headPosition.x + kotlin.math.sin(yaw) * back,
+            lift,
+            -headPosition.z - kotlin.math.cos(yaw) * back,
+        )
+    }
+
     private fun firstPersonLift(instance: ModelInstance, pose: Matrix4f): Float? {
         val nodeNameMap = instance.scene.nodeNameMap
         val leftEye = nodeNameMap["左目"]
@@ -309,6 +343,10 @@ object PlayerRenderer {
         collector: SubmitNodeCollector,
         light: Int,
         overlay: Int,
+        // VRMC 変更7b: カメラの向き（度）。一人称の自分を、カメラの見ている向きの後ろへ下げるのに使う。
+        // 描くための頭の向き（bodyRot + yRot）は、マウスで向きを変えたときにゲームの更新で遅れて追いつくので使わない
+        cameraYaw: Float,
+        cameraPitch: Float,
     ): Boolean {
         val entry = ModelInstanceManager.get(uuid, System.nanoTime())
         if (entry !is ModelInstanceManager.ModelInstanceItem.Model) {
@@ -337,9 +375,11 @@ object PlayerRenderer {
         matrixStack.pushPose()
 
         // VRMC 変更7: 一人称の自分は、キャラの目がカメラの高さに来るように体ごと上下に動かす（持ち物もいっしょに）
+        // VRMC 変更7b: 横も合わせる（前かがみでも頭がカメラの下）・見ている向きの後ろへ下げる（腕が画面をふさがない・
+        // 真下を向いても首の穴が見えない）
         if (firstPersonSelf) {
-            firstPersonLift(instance, matrixStack.last().pose())?.let { lift ->
-                matrixStack.translate(0f, lift, 0f)
+            firstPersonOffset(instance, matrixStack.last().pose(), cameraYaw, cameraPitch, firstPersonOffsetVec)?.let { offset ->
+                matrixStack.translate(offset.x, offset.y, offset.z)
             }
         }
 

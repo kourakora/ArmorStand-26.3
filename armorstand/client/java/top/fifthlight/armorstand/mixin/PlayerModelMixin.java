@@ -55,7 +55,8 @@ public abstract class PlayerModelMixin {
             return original.call(instance, state, showBody, translucent, showOutline);
         }
         var overlay = getOverlayCoords(state, getWhiteOverlayProgress(livingEntityRenderState));
-        if (!PlayerRenderer.appendPlayer(uuid, (AvatarRenderState) state, matrixStack, collector, state.lightCoords, overlay)) {
+        if (!PlayerRenderer.appendPlayer(uuid, (AvatarRenderState) state, matrixStack, collector, state.lightCoords, overlay,
+                cameraState.yRot, cameraState.xRot)) {
             return original.call(instance, state, showBody, translucent, showOutline);
         }
         return null;

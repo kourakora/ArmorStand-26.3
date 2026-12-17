@@ -37,6 +37,9 @@ data class GlobalConfig(
     val thirdPersonDistanceScale: Float = 1f,
     // VRMC 変更7: 一人称でも自分のキャラを描く（頭と髪は隠し、バニラの腕と持ち物は描かない）
     val firstPersonModel: Boolean = true,
+    // VRMC 変更7b: 一人称の自分の体を、見ている向きの後ろへ下げる量（ブロック）。いつもの分と、真下を向いたときに足す分
+    val firstPersonBodyBack: Float = 0.2f,
+    val firstPersonBodyBackDown: Float = 0.3f,
     // 26.3: the GPU way (vertex shader) came back in 引っ越し⑥, so the default is the same as 1.21.8 again.
     // When it is not available, RendererKey.effective falls back to the CPU way.
     val renderer: RendererKey = RendererKey.VERTEX_SHADER_TRANSFORM,
