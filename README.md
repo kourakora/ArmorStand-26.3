@@ -1,3 +1,17 @@
+# ArmorStand 26.3 (unofficial port) / ArmorStand 26.3 版（改造版）
+
+This is an **unofficial** copy of the TouchController repository, with ArmorStand and BlazeRod changed to run on
+Minecraft 26.3 (Fabric), plus first-person and bow changes. Downloads are on the Releases page.
+Please report problems with this version here, **not** to the original authors.
+What was changed is listed in [`VRMC-26.3-NOTICE.md`](VRMC-26.3-NOTICE.md). The original README follows below.
+
+fifth_light さんたちの TouchController の写しを、ArmorStand と BlazeRod が Minecraft 26.3（Fabric）で動くように直した**非公式**の版です
+（一人称・弓の変更も入っています）。ダウンロードは Releases から。
+この版で困ったことは、元の作者さんではなく、このリポジトリに書いてください。変えたことは [`VRMC-26.3-NOTICE.md`](VRMC-26.3-NOTICE.md) にあります。
+下は元の README です。
+
+---
+
 # TouchController
 
 这里是 TouchController 组织的代码集中存储仓库。

@@ -3,14 +3,15 @@
   "id": "armorstand",
   "version": "${version}",
   "name": "ArmorStand",
-  "description": "Load your models into Minecraft!",
+  "description": "Load your models into Minecraft! Unofficial Minecraft 26.3 port by kourakora. Please report problems to kourakora, not to the original authors.",
   "authors": [
     "fifth_light"
   ],
   "contributors": [
     "fengzhou0w0",
     "white_elephant",
-    "azkich"
+    "azkich",
+    "kourakora"
   ],
   "license": "${license}",
   "icon": "assets/armorstand/icon.png",

@@ -28,4 +28,6 @@ Kyudo-style bow for ArmorStand: a resource pack with a 3D bow and the bow-drawin
 - このリソースパックは ArmorStand のキャラの手に合わせてあります。ArmorStand なしのふつうのプレイヤーで引くと、弓の向きがずれて見えます
 - サーバーのリソースパック（`server.properties` の `resource-pack`）にする時は、zip のダウンロード URL と SHA-1 が要ります。リポジトリが Private のあいだは、GitHub のリリースの URL はサインインが要るので使えません
 
-このフォルダのリソースパックとモーションは kourakora が作りました。
+このフォルダのリソースパックとモーションは kourakora が作りました。ライセンスは [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)（作者名 kourakora を書けば、改変・再配布してよい）です。
+
+The resource pack and animations in this folder were made by kourakora and are licensed under CC BY 4.0.
