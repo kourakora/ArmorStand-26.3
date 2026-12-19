@@ -1,0 +1,114 @@
+{
+ "model": {
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": [
+     "thirdperson_righthand",
+     "thirdperson_lefthand"
+    ],
+    "model": {
+     "type": "minecraft:condition",
+     "property": "minecraft:using_item",
+     "on_false": {
+      "type": "minecraft:empty"
+     },
+     "on_true": {
+      "type": "minecraft:range_dispatch",
+      "property": "minecraft:use_duration",
+      "scale": 0.05,
+      "entries": [
+       {
+        "threshold": 0.2,
+        "model": {
+         "type": "minecraft:model",
+         "model": "vrmc:item/kyudo_bow_pull_1"
+        }
+       },
+       {
+        "threshold": 0.3,
+        "model": {
+         "type": "minecraft:model",
+         "model": "vrmc:item/kyudo_bow_pull_2"
+        }
+       },
+       {
+        "threshold": 0.4,
+        "model": {
+         "type": "minecraft:model",
+         "model": "vrmc:item/kyudo_bow_pull_3"
+        }
+       },
+       {
+        "threshold": 0.5,
+        "model": {
+         "type": "minecraft:model",
+         "model": "vrmc:item/kyudo_bow_pull_4"
+        }
+       },
+       {
+        "threshold": 0.6,
+        "model": {
+         "type": "minecraft:model",
+         "model": "vrmc:item/kyudo_bow_pull_5"
+        }
+       },
+       {
+        "threshold": 0.7,
+        "model": {
+         "type": "minecraft:model",
+         "model": "vrmc:item/kyudo_bow_pull_6"
+        }
+       },
+       {
+        "threshold": 0.8,
+        "model": {
+         "type": "minecraft:model",
+         "model": "vrmc:item/kyudo_bow_pull_7"
+        }
+       }
+      ],
+      "fallback": {
+       "type": "minecraft:model",
+       "model": "vrmc:item/kyudo_bow_pull_0"
+      }
+     }
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:condition",
+   "property": "minecraft:using_item",
+   "on_false": {
+    "type": "minecraft:model",
+    "model": "minecraft:item/bow"
+   },
+   "on_true": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:use_duration",
+    "scale": 0.05,
+    "entries": [
+     {
+      "threshold": 0.65,
+      "model": {
+       "type": "minecraft:model",
+       "model": "minecraft:item/bow_pulling_1"
+      }
+     },
+     {
+      "threshold": 0.9,
+      "model": {
+       "type": "minecraft:model",
+       "model": "minecraft:item/bow_pulling_2"
+      }
+     }
+    ],
+    "fallback": {
+     "type": "minecraft:model",
+     "model": "minecraft:item/bow_pulling_0"
+    }
+   }
+  }
+ }
+}
